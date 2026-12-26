@@ -35,9 +35,6 @@ Compatible firewall releases: **DURG-FW 4.0.42 and 4.0.43**.
 ### Firewall Security Dashboard & HA Pair (Dark Theme)
 ![DURG-CMS Firewall Security Dashboard and HA Pair](docs/screenshots/firewall-ha-dark.jpg)
 
-### Brand System & Color Palette
-![DURG-CMS Brand Pack](docs/screenshots/brand-pack.png)
-
 ---
 
 ## Architecture
