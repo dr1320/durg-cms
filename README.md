@@ -35,6 +35,12 @@ Compatible firewall releases: **DURG-FW 4.0.42 and 4.0.43**.
 ### Firewall Security Dashboard & HA Pair (Dark Theme)
 ![DURG-CMS Firewall Security Dashboard and HA Pair](docs/screenshots/firewall-ha-dark.jpg)
 
+### Zero-Copy Encrypted Enrollment
+![DURG-CMS Import Firewall Enrollment File](docs/screenshots/enrollment-wizard.jpg)
+
+### Alerts & Pair-Ordered Firmware Update
+![DURG-CMS Alerts and Pair-Ordered Firmware Update](docs/screenshots/alerts-firmware.jpg)
+
 ---
 
 ## Architecture
@@ -92,6 +98,9 @@ sudo durgctl status | logs | backup | cert | sites --privileges | security-audit
 
 | Document | Purpose |
 |---|---|
+| [`docs/USER-MANUAL.md`](docs/USER-MANUAL.md) | Operator & administrator user manual with UI walkthrough and screenshots |
+| [`docs/DEVELOPER-MANUAL.md`](docs/DEVELOPER-MANUAL.md) | Architecture, code layout, testing, security layer, offline builds & CI/CD |
+| [`docs/OPERATIONS-MANUAL.md`](docs/OPERATIONS-MANUAL.md) | Air-gapped Linux installation, TLS certs, backups, auditing & EAL4 references |
 | [`offline/README-OFFLINE.md`](offline/README-OFFLINE.md) | Install, upgrade, backup and restore on the air-gapped host (`install.sh`, `durgctl`) |
 | [`offline/README-OFFLINE-BUILD.md`](offline/README-OFFLINE-BUILD.md) | Build the offline bundle on an air-gapped build host (`build.sh <version>`) |
 | [`sites/README.md`](sites/README.md) | Commission DURG-FW sites (enrollment, checks) |
