@@ -1,0 +1,105 @@
+# DURG-CMS front end (nginx). Rendered at container start from this template:
+#   DURG_PROXY_IP       the DURG-CMS HTTPS proxy (Caddy); the only address allowed to
+#                       state the client address (X-Forwarded-For) and HTTPS
+#   DURG_MAX_UPLOAD_MB  largest request body (DURG-FW GUI_MAX_UPLOAD_MB=25)
+# Run-time lists, written by durgctl into ./nginx (mounted at /etc/nginx/durg):
+#   allow.conf    durgctl allow / enforce: allowed client networks, then "deny all"
+#   exempt.conf   durgctl ratelimit exempt: sources never rate-limited (scanners, jump hosts)
+# Counterparts on DURG-FW: GUI_SECURITY_HEADERS, MGMT_CONN_RATE / MGMT_RATE_EXEMPT,
+# MGMT_ALLOWLIST, GUI_MAX_UPLOAD_MB, GUI_PHP_PATHINFO_OFF (PHP only through index.php).
+
+# ---- real client address: only the DURG-CMS proxy may set it (no spoofed X-Forwarded-For)
+set_real_ip_from ${DURG_PROXY_IP};
+real_ip_header X-Forwarded-For;
+real_ip_recursive off;
+map $realip_remote_addr $durg_via_proxy { "${DURG_PROXY_IP}" 1; default 0; }
+map "$durg_via_proxy:$http_x_forwarded_proto" $fwd_proto { "1:https" https; default $scheme; }
+map $fwd_proto $durg_https { https on; default ""; }
+
+# ---- rate limits per source (DURG-FW: 120 new connections / 10 s, stricter on sign-in)
+geo $durg_limited {
+    default 1;
+    127.0.0.1 0;
+    include /etc/nginx/durg-run/exempt.conf;   # copied from durgctl's list at start / reload
+}
+map $durg_limited $durg_limit_key { 0 ""; default $binary_remote_addr; }
+limit_req_zone  $durg_limit_key zone=durg_all:10m  rate=12r/s;
+limit_req_zone  $durg_limit_key zone=durg_auth:10m rate=12r/m;
+limit_conn_zone $durg_limit_key zone=durg_conn:10m;
+limit_req_status  429;
+limit_conn_status 429;
+
+server {
+    listen 80;
+    server_name _;
+    root /var/www/html/public;
+    index index.php;
+    server_tokens off;
+    autoindex off;
+    client_max_body_size ${DURG_MAX_UPLOAD_MB}m;
+    client_body_timeout 30s;
+    client_header_timeout 30s;
+    keepalive_timeout 30s;
+    send_timeout 60s;
+    large_client_header_buffers 4 16k;
+
+    # durgctl enforce on: only the allowed networks reach DURG-CMS (DURG-FW MGMT_ALLOWLIST)
+    include /etc/nginx/durg/allow*.conf;
+
+    limit_req  zone=durg_all burst=120 nodelay;
+    limit_conn durg_conn 60;
+
+    if ($request_method !~ ^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$) { return 405; }
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # sign-in, second factor, password reset and first setup: 12 per minute per source
+    location ~ ^/(login|two-factor-challenge|forgot-password|reset-password|setup|durg/captcha)(/|$) {
+        limit_req zone=durg_auth burst=12 nodelay;
+        try_files $uri /index.php?$query_string;
+    }
+
+    # uploaded files (logos): never executed, never rendered as a page
+    location ^~ /storage/ {
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "same-origin" always;
+        add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; sandbox" always;
+        try_files $uri =404;
+    }
+
+    # Laravel Reverb: WebSocket (/app/{key}) and HTTP API (/apps/{id}/...)
+    location ~ ^/apps?/ {
+        proxy_pass http://reverb:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $fwd_proto;
+        proxy_read_timeout 3600s;
+    }
+
+    # PHP runs only through the front controller (DURG-FW GUI_PHP_PATHINFO_OFF)
+    location = /index.php {
+        fastcgi_pass app:9000;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_param DOCUMENT_ROOT $document_root;
+        fastcgi_param HTTPS $durg_https if_not_empty;
+        fastcgi_param HTTP_X_FORWARDED_FOR "";
+        fastcgi_param HTTP_X_FORWARDED_HOST "";
+        fastcgi_param HTTP_X_FORWARDED_PROTO "";
+        fastcgi_hide_header X-Powered-By;
+        fastcgi_read_timeout 120s;
+    }
+    location ~ \.ph(p|ar|tml)$ { return 404; }
+
+    location ~ /\.(?!well-known) { deny all; }
+}

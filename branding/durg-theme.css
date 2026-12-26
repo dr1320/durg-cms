@@ -1,0 +1,188 @@
+/* DURG-CMS theme overlay (imported first by resources/css/app.css).
+   Makes DURG-CMS look like the DURG-FW kit .46 web GUI (durg-assets/theme/ on the
+   DURG-FW side): Inter, orange accent line, navy sidebar with an orange marker on the
+   open entry, flat tabs with an orange underline, tinted table headers in navy small
+   capitals, visible focus rings, and the split "brand board" sign-in page.
+   Colours come from the DURG-FW palette; orange is never used for text (2.4:1 on white).
+   Plain CSS: the rules that must beat Tailwind utilities carry a higher specificity. */
+
+/* ------------------------------------------------------------------ font */
+@font-face { font-family: 'DURGInter'; font-weight: 400; font-style: normal; font-display: swap;
+  src: url('/fonts/inter/Inter-Regular.woff') format('woff'); }
+@font-face { font-family: 'DURGInter'; font-weight: 500 600; font-style: normal; font-display: swap;
+  src: url('/fonts/inter/Inter-SemiBold.woff') format('woff'); }
+@font-face { font-family: 'DURGInter'; font-weight: 700 800; font-style: normal; font-display: swap;
+  src: url('/fonts/inter/Inter-Bold.woff') format('woff'); }
+
+/* ------------------------------------------------------- accent line */
+/* The orange 3 px line under the DURG-FW header, here at the top of every page. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: #FF8A00;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ sidebar */
+/* Navy panel (DURG-FW overlay-layout.scss). The colours are a DURG-CMS setting
+   (Settings > Customization); these rules only apply while it is left at the
+   DURG default, marked by .durg-default-sidebar. */
+.sidebar-container .sidebar-nav-item { position: relative; }
+.sidebar-container.durg-default-sidebar .sidebar-nav-item { font-weight: 600; }
+.sidebar-container.durg-default-sidebar .sidebar-nav-item:hover,
+.sidebar-container.durg-default-sidebar .sidebar-nav-item:focus-visible {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+  color: #FFFFFF !important;
+}
+.sidebar-container.durg-default-sidebar .sidebar-nav-item.active {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #FFFFFF !important;
+}
+/* orange marker on the open entry, whatever the sidebar colour */
+.sidebar-container .sidebar-nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: -8px; top: 6px; bottom: 6px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: #FF8A00;
+}
+.sidebar-container.durg-default-sidebar .sidebar-header { background-color: rgba(0, 0, 0, 0.18) !important; }
+html.dark .sidebar-container.durg-default-sidebar {
+  background-color: #07101D !important;
+  border-right-color: #16263F !important;
+}
+
+/* ------------------------------------------------------- page heading */
+header h2.text-xl { font-size: 22px; line-height: 1.2; color: #0B2D5B; }
+html.dark header h2.text-xl { color: #E6ECF5; }
+
+/* ---------------------------------------------------------------- tabs */
+/* Flat tabs and menu bars: the open one gets the orange underline (DURG-FW
+   overlay-patterns.scss) and navy text. Spinners also use border-b-2, so
+   round elements are left alone. */
+.border-b-2.border-indigo-400:not(.rounded-full):not(.animate-spin),
+.border-b-2.border-indigo-500:not(.rounded-full):not(.animate-spin),
+.border-b-2.border-indigo-600:not(.rounded-full):not(.animate-spin),
+html.dark .border-b-2.dark\:border-indigo-400:not(.rounded-full):not(.animate-spin),
+html.dark .border-b-2.dark\:border-indigo-500:not(.rounded-full):not(.animate-spin),
+html.dark .border-b-2.dark\:border-indigo-600:not(.rounded-full):not(.animate-spin) {
+  border-bottom-color: #FF8A00 !important;
+}
+html:not(.dark) .border-b-2.border-indigo-500.text-indigo-600:not(.rounded-full) { color: #0B2D5B; }
+html.dark .border-b-2.border-indigo-500.dark\:text-indigo-400:not(.rounded-full) { color: #FFFFFF; }
+
+/* the firewall menu bar with the DURG-FW menu names (DURG-CMS views): dense as on
+   DURG-FW, one line from 1440 px, neatly centred on two lines below that */
+nav .sm\:flex.space-x-3 > a,
+nav .sm\:flex.space-x-3 > .relative > button { font-size: 13px; text-align: center; line-height: 1.15; }
+@media (min-width: 1440px) {
+  nav .sm\:flex.space-x-3 > a,
+  nav .sm\:flex.space-x-3 > .relative > button { white-space: nowrap; }
+}
+
+/* -------------------------------------------------------------- tables */
+/* Tinted header in navy small capitals, blue row hover (DURG-FW tables). */
+html:not(.dark) thead.bg-gray-50,
+html:not(.dark) thead.bg-gray-100,
+html:not(.dark) thead.bg-gray-50\/80 { background-color: #E9EEF7; }
+html:not(.dark) thead th { color: #0B2D5B; }
+thead th { letter-spacing: 0.04em; }
+html:not(.dark) tbody tr.hover\:bg-gray-50:hover,
+html:not(.dark) tbody tr.hover\:bg-gray-100:hover { background-color: #EAF1FF; }
+html.dark thead.dark\:bg-gray-700,
+html.dark thead.dark\:bg-gray-700\/50 { background-color: #16263F; }
+
+/* --------------------------------------------------------------- focus */
+a:focus-visible,
+button:focus-visible,
+[role="menuitem"]:focus-visible {
+  outline: 2px solid #1A5FE0;
+  outline-offset: 2px;
+}
+html.dark a:focus-visible,
+html.dark button:focus-visible,
+html.dark [role="menuitem"]:focus-visible { outline-color: #5B9BFF; }
+
+/* -------------------------------------------------------- sign-in page */
+/* The DURG-FW login brand board (durg-assets/gui/durg-login.css): navy panel on
+   the left with logo, name, orange tagline and feature points; the form in a
+   white card on light grey. Used by resources/views/layouts/guest.blade.php. */
+body.durg-login {
+  margin: 0;
+  min-height: 100vh;
+  background: #E5E7EB;
+  color: #1B2432;
+}
+html.dark body.durg-login { background: #0B1626; color: #E6ECF5; }
+
+.durg-login-brand {
+  box-sizing: border-box;
+  color: #FFFFFF;
+  background: #0B2D5B linear-gradient(160deg, #0B2D5B 0%, #0B2D5B 55%, #123F80 100%);
+  padding: 32px 28px;
+}
+.durg-login-brand__logo { display: block; width: 70%; max-width: 300px; height: auto; margin-bottom: 28px; }
+.durg-login-brand__name { font-size: 40px; font-weight: 700; line-height: 1.1; letter-spacing: 0.5px; }
+.durg-login-brand__tagline { margin-top: 6px; font-size: 18px; font-weight: 600; color: #FF8A00; }
+.durg-login-brand__points { list-style: none; margin: 28px 0 0; padding: 0; }
+.durg-login-brand__points li { position: relative; padding: 8px 0 8px 26px; font-size: 15px; color: #E5E7EB; }
+.durg-login-brand__points li::before {
+  content: ""; position: absolute; left: 0; top: 13px;
+  width: 12px; height: 12px; border-radius: 3px; background: #1E6FFF;
+}
+
+.durg-login-main {
+  box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 32px 16px 48px;
+}
+.durg-login-card {
+  box-sizing: border-box;
+  width: 100%; max-width: 460px;
+  padding: 32px;
+  background: #FFFFFF;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(11, 45, 91, 0.18);
+}
+html.dark .durg-login-card { background: #112038; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+.durg-login-card__logo { display: block; max-width: 14rem; max-height: 4rem; margin: 0 auto 20px; object-fit: contain; }
+.durg-login-card__title { margin: 0 0 20px; font-size: 20px; font-weight: 600; color: #0B2D5B; }
+html.dark .durg-login-card__title { color: #E6ECF5; }
+.durg-login-foot { margin-top: 18px; font-size: 12px; color: #4A5A73; }
+html.dark .durg-login-foot { color: #A9B8D0; }
+
+/* the primary sign-in button (x-primary-button): orange as on DURG-FW, with dark text (6.6:1; white would be 2.4:1) */
+body.durg-login .durg-login-card button[type="submit"].bg-indigo-600 {
+  background-color: #FF8A00;
+  border-color: #FF8A00;
+  color: #1B2432;
+}
+body.durg-login .durg-login-card button[type="submit"].bg-indigo-600:hover,
+body.durg-login .durg-login-card button[type="submit"].bg-indigo-600:focus {
+  background-color: #FF9C24;
+  border-color: #FF9C24;
+}
+body.durg-login .durg-login-card input:focus {
+  border-color: #1E6FFF;
+  box-shadow: 0 0 0 3px rgba(30, 111, 255, 0.25);
+}
+
+@media (min-width: 900px) {
+  body.durg-login { padding-left: 42%; }
+  .durg-login-brand {
+    position: fixed; top: 0; bottom: 0; left: 0;
+    width: 42%;
+    padding: 10vh 5vw;
+    display: flex; flex-direction: column; justify-content: center;
+    z-index: 1;
+  }
+  .durg-login-main { min-height: 100vh; }
+}
+@media (max-width: 899px) {
+  .durg-login-brand__name { font-size: 30px; }
+  .durg-login-brand__points { display: none; }
+}

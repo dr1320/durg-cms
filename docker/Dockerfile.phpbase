@@ -1,0 +1,14 @@
+# DURG-CMS PHP base image, built ONCE on a connected machine by
+# scripts/make-offline-source.sh and stored in the offline source store as
+# durg.local/php-base:<php version>. It holds everything docker/Dockerfile.offline
+# would otherwise download: the PHP extensions (compiled from PECL/Alpine packages),
+# tini, fcgi, curl, openssl and the composer binary.
+ARG PHP_VERSION=8.5
+FROM php:${PHP_VERSION}-fpm-alpine
+COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions bcmath gd gmp intl pdo_mysql mysqli redis zip pcntl sockets opcache \
+ && apk add --no-cache tini fcgi curl openssl \
+ && rm -f /usr/local/bin/install-php-extensions
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+LABEL org.opencontainers.image.title="DURG-CMS PHP base" \
+      org.opencontainers.image.description="PHP-FPM with the extensions DURG-CMS needs, for offline builds"

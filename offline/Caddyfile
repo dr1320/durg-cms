@@ -1,0 +1,29 @@
+# DURG-CMS is served over HTTPS only (as the DURG-FW web GUI). The certificate is
+# ./tls/cert.pem + key.pem: self-signed, made on this host at install ("durgctl cert"),
+# or one issued by your organisation ("durgctl cert --import"). Plain HTTP only redirects.
+# DURG-FW counterparts: GUI_FORCE_HTTPS=1, GUI_TLS_POLICY=intermediate, GUI_HTTP_REDIRECT=1
+# (fixed target, never taken from the Host header, temporary 302), no server signature,
+# GUI_HSTS only with a CA-issued certificate.
+{
+    auto_https off
+    default_sni {$DURG_PUBLIC_HOST}
+    skip_install_trust
+}
+https:// {
+    tls /etc/durg/tls/cert.pem /etc/durg/tls/key.pem {
+        # DURG-FW GUI_TLS_POLICY=intermediate: TLS 1.2/1.3, ECDHE with AES-GCM or ChaCha20
+        protocols tls1.2 tls1.3
+        ciphers TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384 TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        curves x25519 secp384r1 secp256r1
+    }
+    import /etc/durg/tls/*.caddy
+    header -Server
+    encode zstd gzip
+    reverse_proxy web:80 {
+        header_down -Server
+    }
+}
+http:// {
+    header -Server
+    redir https://{$DURG_PUBLIC_HOST}{uri} 302
+}

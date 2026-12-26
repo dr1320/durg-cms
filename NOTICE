@@ -1,0 +1,28 @@
+DURG-CMS
+Central management console for DURG-FW firewalls.
+
+DURG-CMS is derived from AdmixCentral (https://github.com/a-d-m-x/admixcentral),
+modified, rebranded and redistributed with the written permission of its
+authors. Original work copyright its respective AdmixCentral contributors.
+
+DURG-FW is based on OPNsense(R), which is distributed under the BSD 2-Clause
+licence. OPNsense(R) is a registered trademark of Deciso B.V.
+pfSense(R) is a registered trademark of Electric Sheep Fencing LLC.
+DURG-CMS and DURG-FW are independent projects and are not affiliated with,
+sponsored by, or endorsed by Deciso B.V., Netgate, or Electric Sheep Fencing LLC.
+
+The DURG-CMS name, shield mark and logo (branding/) are original artwork of
+the DURG project, in the visual language of the DURG-FW brand.
+
+Third-party components shipped by this kit
+------------------------------------------
+Inter typeface (public/fonts/inter/), Copyright (c) 2016 The Inter Project
+  Authors, SIL Open Font License 1.1 — full text in LICENSE.Inter.txt next to
+  the font files. Taken from the DURG-FW kit .45 theme assets.
+Leaflet 1.9.4, Leaflet.heat 0.2.0 and SweetAlert2 11 (public/vendor/), added
+  to the image at build time from the npm registry; each library's own licence
+  file is copied next to it (public/vendor/<library>/LICENSE*), and the exact
+  versions are listed in public/vendor/VERSIONS.txt.
+
+The privilege list in sites/durg-cms-privileges.* was derived from the ACL
+definitions of OPNsense core 26.7.4 (BSD 2-Clause).

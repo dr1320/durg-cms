@@ -1,0 +1,47 @@
+# privilege|GUI name|read-only GET endpoint used by: durgctl sites --privileges
+# Generated from OPNsense 26.7.4 ACL.xml files and the endpoints DURG-CMS calls.
+page-diagnostics-netstat|Diagnostics: Netstat|/api/diagnostics/interface/get_interface_statistics
+page-system-login-logout|Lobby: Dashboard|/api/diagnostics/system/system_disk
+page-services-unbound|Services: Unbound|/api/unbound/settings/get
+page-status-interfaces|Status: Interfaces|/api/interfaces/overview/interfacesInfo
+page-system-firmware-manualupdate|System: Firmware|/api/core/firmware/info
+page-system-gateways|System: Gateways|/api/routes/gateway/status
+page-diagnostics-arptable|Diagnostics: ARP Table|/api/diagnostics/interface/get_arp
+page-diagnostics-configurationhistory|Diagnostics: Configuration History|/api/core/backup/backups/this
+page-diagnostics-ndptable|Diagnostics: NDP Table|/api/diagnostics/interface/get_ndp
+page-diagnostics-routingtables|Diagnostics: Routing tables|/api/diagnostics/interface/get_routes
+page-diagnostics-system-activity|Diagnostics: System Activity|/api/diagnostics/activity/getActivity
+page-firewall-alias-edit|Firewall: Alias: Edit|/api/firewall/alias/getItem
+page-firewall-categories|Firewall: Categories|/api/firewall/category/searchItem
+page-firewall-nat-1-1-edit|Firewall: NAT: 1:1|/api/firewall/one_to_one/getRule
+page-firewall-nat-portforward-edit|Firewall: NAT: Destination NAT|/api/firewall/d_nat/getRule
+page-filter-snat-api|Firewall: NAT: Source NAT|/api/firewall/source_nat/get
+page-filter-api|Firewall: Rules [new]|/api/firewall/filter/getRule
+page-firewall-trafficshaper|Firewall: Shaper|/api/trafficshaper/settings/getPipe
+page-interfaces-lagg-edit|Interfaces: LAGG: Edit|/api/interfaces/lagg_settings/searchItem
+page-interfaces-loopback|Interfaces: Loopback|/api/interfaces/loopback_settings/getItem
+page-interfaces-vlan-edit|Interfaces: VLAN|/api/interfaces/vlan_settings/searchItem
+page-interfaces-vxlan|Interfaces: VXLAN|/api/interfaces/vxlan_settings/getItem
+page-firewall-virtualipaddress-edit|Interfaces: Virtual IPs: Settings|/api/interfaces/vip_settings/getItem
+page-status-carp|Interfaces: Virtual IPs: Status|/api/diagnostics/interface/get_vip_status
+page-services-captiveportal|Services: Captive Portal|/api/captiveportal/service/status
+page-dhcp-kea-v4|Services: DHCP: Kea(v4)|/api/kea/leases4/search
+page-services-dnsforwarder|Services: Dnsmasq DNS/DHCP: Settings|/api/dnsmasq/settings/get
+page-services-ids|Services: Intrusion Detection|/api/ids/settings/get
+page-services-monit|Services: Monit|/api/monit/settings/get
+page-status-ipsec-leases|Status: IPsec: Leasespage|/api/ipsec/leases/search
+page-status-ipsec-sad|Status: IPsec: SAD|/api/ipsec/sad/search
+page-status-ipsec-spd|Status: IPsec: SPD|/api/ipsec/spd/search
+page-status-services|Status: Services|/api/core/service/search
+page-system-usermanager|System: Access: Management|/api/auth/user/get
+page-system-hasync|System: High Availability|/api/core/hasync/get
+page-system-cron|System: Settings: Cron|/api/cron/settings/getJob
+page-diagnostics-logs-settings-targets|System: Settings: Logging|/api/syslog/settings/get
+page-system-staticroutes|System: Static Routes|/api/routes/routes/searchRoute
+page-system-camanager|System: Trust: Authorities|/api/trust/ca/search
+page-system-certmanager|System: Trust: Certificates|/api/trust/cert/search
+page-system-crlmanager|System: Trust: Revocation|/api/trust/crl/search
+page-vpn-ipsec-connections|VPN: IPsec: Connections|/api/ipsec/pools/search
+page-openvpn-instances|VPN: OpenVPN: Instances|/api/openvpn/instances/get
+page-wireguard-config|VPN: WireGuard: Configuration|/api/wireguard/general/get
+api-durgcms-status|DURG-CMS: Status summary|/api/durgcms/status/summary

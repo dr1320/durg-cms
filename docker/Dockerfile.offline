@@ -1,0 +1,101 @@
+# DURG-CMS image build WITHOUT any network access (air-gapped build host).
+# Used by the offline source store's build.sh through scripts/build-offline-bundle.sh:
+#   docker build --network none --pull=false --build-context deps=<store>/.work/deps \
+#     -f docker/Dockerfile.offline --target app|web <store>/source
+# Every base image comes from the store under a durg.local/... name, which no registry
+# can serve: if one is missing the build stops instead of downloading anything.
+# The "deps" build context holds: vendor/ (composer), node_modules/ (npm, Alpine/musl),
+# browser/*.tgz (Leaflet, Leaflet.heat, SweetAlert2), AUDIT-php.txt, AUDIT-npm.txt.
+# No "# syntax" line on purpose: that would make BuildKit fetch a frontend image.
+
+ARG DURG_PHP_BASE=durg.local/php-base:8.5
+ARG DURG_NODE=durg.local/node:22-alpine
+ARG DURG_NGINX=durg.local/nginx:1.27-alpine
+
+############################################################
+# 1) Frontend assets (Vite) from the stored node_modules
+############################################################
+FROM ${DURG_NODE} AS assets
+WORKDIR /app
+COPY . .
+COPY --from=deps node_modules ./node_modules
+COPY --from=deps vendor ./vendor
+ARG VITE_APP_NAME="DURG-CMS"
+ARG VITE_REVERB_APP_KEY=""
+ARG VITE_REVERB_HOST=""
+ARG VITE_REVERB_PORT=""
+ARG VITE_REVERB_SCHEME=""
+ENV VITE_APP_NAME=${VITE_APP_NAME} \
+    VITE_REVERB_APP_KEY=${VITE_REVERB_APP_KEY} \
+    VITE_REVERB_HOST=${VITE_REVERB_HOST} \
+    VITE_REVERB_PORT=${VITE_REVERB_PORT} \
+    VITE_REVERB_SCHEME=${VITE_REVERB_SCHEME}
+RUN npm run build
+
+############################################################
+# 2) Browser libraries from the stored npm tarballs (checked as in the online build)
+############################################################
+FROM ${DURG_NODE} AS browserlibs
+WORKDIR /pkg
+COPY --from=deps browser/ ./
+RUN for t in *.tgz; do mkdir -p "x/${t%.tgz}" && tar -xzf "$t" -C "x/${t%.tgz}"; done \
+ && mkdir -p /vendor/sweetalert2 \
+ && cp x/sweetalert2-*/package/dist/sweetalert2.all.min.js /vendor/sweetalert2/ \
+ && for l in sweetalert2; do cp x/$l-*/package/LICENSE* /vendor/$l/ 2>/dev/null || true; done \
+ && node -e ' \
+      const fs = require("fs"), c = require("crypto"); \
+      const sri = f => "sha256-" + c.createHash("sha256").update(fs.readFileSync(f)).digest("base64"); \
+      const v = fs.readdirSync(".").filter(t => t.endsWith(".tgz") && !t.startsWith("leaflet")).join("\n"); \
+      fs.mkdirSync("/durg", { recursive: true }); fs.writeFileSync("/durg/browser-libraries.txt", v + "\n");' \
+ && sed -i -E 's/(sweetalert2) v[0-9]+\.[0-9]+\.[0-9]+/\1/g; s/version:"[0-9]+\.[0-9]+\.[0-9]+"/version:""/g' /vendor/sweetalert2/sweetalert2.all.min.js
+
+############################################################
+# 3) PHP runtime on the stored base image
+############################################################
+FROM ${DURG_PHP_BASE} AS app
+ARG PHP_MIN_VERSION="8.5.12"
+RUN [ -z "$PHP_MIN_VERSION" ] || php -r 'exit(version_compare(PHP_VERSION, getenv("PHP_MIN_VERSION"), ">=") ? 0 : 1);' \
+    || { echo "PHP $(php -r 'echo PHP_VERSION;') is older than PHP_MIN_VERSION=$PHP_MIN_VERSION" >&2; exit 1; }
+ENV DURG_CONTAINER=1
+LABEL org.opencontainers.image.title="DURG-CMS" \
+      org.opencontainers.image.description="Central management for DURG-FW (OPNsense-based) firewalls (offline build)" \
+      org.opencontainers.image.licenses="SEE LICENSE" \
+      org.opencontainers.image.vendor="DURG"
+COPY docker/php/php.ini      /usr/local/etc/php/conf.d/zz-durg.ini
+COPY docker/php/zz-fpm.conf  /usr/local/etc/php-fpm.d/zz-durg.conf
+COPY docker/entrypoint.sh    /usr/local/bin/durg-entrypoint
+WORKDIR /var/www/html
+COPY . .
+COPY --from=deps vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
+COPY --from=browserlibs /vendor ./public/vendor
+COPY --from=browserlibs /durg /usr/share/durg
+COPY --from=deps AUDIT-php.txt /usr/share/durg/vuln-report-php.txt
+COPY --from=deps AUDIT-npm.txt /usr/share/durg/vuln-report-npm.txt
+RUN composer dump-autoload --no-dev --optimize --no-scripts \
+ && composer check-platform-reqs --no-dev \
+ && rm -rf public/storage && ln -s ../storage/app/public public/storage \
+ && mkdir -p storage/app/public storage/framework/cache storage/framework/sessions \
+             storage/framework/views storage/logs bootstrap/cache \
+ && chown -R www-data:www-data storage bootstrap/cache \
+ && chmod +x /usr/local/bin/durg-entrypoint
+USER www-data
+EXPOSE 9000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=120s --retries=5 \
+  CMD SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET \
+      cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong || exit 1
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/durg-entrypoint"]
+CMD ["app"]
+
+############################################################
+# 4) Nginx front end on the stored nginx image
+############################################################
+FROM ${DURG_NGINX} AS web
+RUN rm -f /etc/nginx/conf.d/default.conf && mkdir -p /etc/nginx/durg /etc/nginx/durg-run
+COPY docker/nginx/templates/ /etc/nginx/templates/
+COPY --chmod=0755 docker/nginx/05-durg-lists.sh /docker-entrypoint.d/05-durg-lists.sh
+ENV DURG_PROXY_IP=172.31.250.10 \
+    DURG_MAX_UPLOAD_MB=25 \
+    NGINX_ENVSUBST_FILTER=^DURG_
+COPY --from=app /var/www/html/public /var/www/html/public
+EXPOSE 80
