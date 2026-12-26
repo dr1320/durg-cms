@@ -23,8 +23,6 @@ containers and needs no internet access (**air-gapped by design**).
 
 Compatible firewall releases: **DURG-FW 4.0.42 and 4.0.43**.
 
-> DURG-CMS is derived from AdmixCentral and redistributed with its authors' permission; see [`NOTICE`](NOTICE).
-
 ---
 
 ## Screenshots & Visual Preview
