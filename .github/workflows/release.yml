@@ -1,0 +1,167 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version override (defaults to VERSION file or tag name)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark GitHub release as prerelease'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Verify, Package & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: meta
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(tr -d '[:space:]' < VERSION)"
+          fi
+          TAG="v${VERSION}"
+          IS_PRE="${{ inputs.prerelease }}"
+          if [[ "$VERSION" == *-* ]]; then
+            IS_PRE="true"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${IS_PRE}" >> "$GITHUB_OUTPUT"
+          echo "Building release ${TAG} (prerelease=${IS_PRE})"
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, curl, zip, bcmath, gd, openssl, sodium, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dev dependencies for testing
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+
+      - name: Run PHPUnit test suite
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          php artisan test --no-interaction
+
+      - name: Security audit (Composer)
+        run: composer audit --locked
+
+      - name: Build release packages
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          OUT="release-artifacts"
+          rm -rf "$OUT" && mkdir -p "$OUT"
+
+          # 1. Clean source archive (matches tagged git tree)
+          SRC_NAME="durg-cms-src-${VERSION}"
+          git archive --format=tar.gz --prefix="${SRC_NAME}/" -o "${OUT}/${SRC_NAME}.tar.gz" HEAD
+
+          # 2. Prebuilt deployment bundle (production vendor + Vite build + offline kit)
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+          STAGE="${OUT}/durg-cms-bundle-${VERSION}-amd64"
+          mkdir -p "$STAGE"
+
+          # Copy application source without git/dev/runtime files
+          tar --exclude='./.git' \
+              --exclude='./.github' \
+              --exclude='./.env' \
+              --exclude='./node_modules' \
+              --exclude='./tests' \
+              --exclude='./release-artifacts' \
+              --exclude='./storage/logs/*.log' \
+              --exclude='./storage/framework/views/*.php' \
+              -cf - . | tar -xf - -C "$STAGE"
+
+          # Copy offline installer/compose layout to bundle root
+          cp offline/compose.yml offline/Caddyfile offline/install.sh offline/durgctl.sh offline/tls-cert.sh offline/README-OFFLINE.md "$STAGE/"
+          cp scripts/durg-secctl.sh scripts/security-env.sh "$STAGE/"
+          cp .env.docker.example "$STAGE/env.template"
+          chmod +x "$STAGE/install.sh" "$STAGE/durgctl.sh" "$STAGE/tls-cert.sh" "$STAGE/durg-secctl.sh"
+
+          # Record release metadata
+          cat > "$STAGE/release.env" <<REL
+          DURG_VERSION=${VERSION}
+          DURG_ARCH=amd64
+          DURG_TAG=${VERSION}
+          BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          COMMIT_SHA=${GITHUB_SHA}
+          REL
+
+          # Inner SHA-256 manifest
+          (cd "$STAGE" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+
+          tar -C "$OUT" -czf "${OUT}/durg-cms-bundle-${VERSION}-amd64.tar.gz" "durg-cms-bundle-${VERSION}-amd64"
+          rm -rf "$STAGE"
+
+          # 3. Generate SHA-256 checksums for all release assets
+          (cd "$OUT" && sha256sum *.tar.gz > SHA256SUMS)
+          (cd "$OUT" && for f in *.tar.gz; do sha256sum "$f" > "${f}.sha256"; done)
+
+          ls -lh "$OUT"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: durg-cms-${{ steps.meta.outputs.version }}-packages
+          path: release-artifacts/*
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: DURG-CMS ${{ steps.meta.outputs.version }}
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          generate_release_notes: true
+          body: |
+            ## DURG-CMS ${{ steps.meta.outputs.version }}
+
+            Automated release built and verified by GitHub Actions (PHPUnit, `composer audit`, Vite production build).
+
+            ### Packages
+            - `durg-cms-src-${{ steps.meta.outputs.version }}.tar.gz` — clean source archive
+            - `durg-cms-bundle-${{ steps.meta.outputs.version }}-amd64.tar.gz` — prebuilt deployment bundle (includes production `vendor/`, compiled `public/build/` assets, `offline/` installer & compose files, `sites/`, `branding/`, `docs/`, and inner `SHA256SUMS`)
+            - `SHA256SUMS` & per-file `.sha256` checksums
+
+            ### Verify
+            ```bash
+            sha256sum -c SHA256SUMS
+            ```
+          files: |
+            release-artifacts/*.tar.gz
+            release-artifacts/*.sha256
+            release-artifacts/SHA256SUMS

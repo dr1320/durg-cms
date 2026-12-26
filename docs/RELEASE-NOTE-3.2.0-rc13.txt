@@ -1,0 +1,324 @@
+DURG-CMS 3.2.0-rc13 release note (candidate; covers rc13, rc11 and rc12)
+
+Lab upgrade rc12 -> rc13 and the rc13 acceptance re-run: 13 December 2026.
+Previous lab build and acceptance (rc11/rc12): 12 December 2026
+(decisions 48 and 56).
+Release date: not set (release candidate).
+
+Bundle
+- Name: durg-cms-offline-3.2.0-rc13-amd64.tar
+- SHA-256: a578c5e32215e5bc00028c5534e7b420c7aa6604cb241967f1fae1f4bc79d630
+  (in its .sha256 file; built with the offline store).
+- Signed with the bundle key (same key as for rc11 and rc12). Bundle key
+  fingerprint (SHA-256 of the DER public key):
+  26792e47a448f67737fc27fd2627736db8aa88f19a6f9c40a0b5399f82b73ee7
+  The inner SHA256SUMS signature verifies.
+- Source store: durg-cms-offline-src-3.2.0-rc13.tar, SHA-256
+  774ea694f584137be78faad469431bc59ae281c96e444fbc7a002832e37e9115
+- rc13 commit: 9ec9c5f1c72dd1a37b2b8285a13ab6c2600b502a (branch
+  durg-cms-3.2; PHP dependency security update, no code change).
+- rc12 bundle, for reference: durg-cms-offline-3.2.0-rc12-amd64.tar,
+  SHA-256 4a9d52dbdbb6e3fea32fe8cee7960dca55ed72c74a199dcd5ecc6d910c9b894c
+  (recorded at build time (decision 56); the bundle tar is no longer on
+  disk, so this decision-56 hash is the recorded release hash)
+- rc11 bundle, for reference: dist/durg-cms-offline-3.2.0-rc11-amd64.tar,
+  SHA-256 b179506d04a61454e99a34a1691a8e40bc8a3c53c6eb065629da1730757935b3
+  (decision 48; built four times that day, only the last bundle counts).
+- rc12 commits: d0916f5ac124475e4093b1016f0ce8bf73ffcf11 (Security components),
+  bed3e4d1b08c2813b707d46fb57f086942e00bb8 (HA pairs).
+- rc11 commits: 8005e1d604c51f1ef4b8031f302dcc5d2c193938,
+  88e58c0c8a15d7c5ef8c733c247770ab2bf232e2,
+  200e4d5e0dd4d85fca81dabe3504735010879430,
+  db878920fadc709f39e082ad18c8662924ded856.
+
+Compatible firewall releases
+- DURG-FW 4.0.42 and 4.0.43 (unchanged from rc12; rc13 changes no code).
+- Pair-ordered push 142->143 tested with rc12 live: DURG-FW test report
+  TR-143-01, case HA-UPD-143 PASS (12 Dec 2026, real pack 3,818,271,232
+  bytes; secondary #7 first, primary #6 waited; both ended on 4.0.43,
+  primary MASTER, pfsync in sync). VIP outage during that push was not
+  measured. (RC12-07 in the sources records the earlier simulated queue,
+  nothing sent.)
+
+How to upgrade
+- Take a backup first: `durgctl backup`. The backup leaves the update packs
+  out; import them again from their media after a restore if they are needed.
+- Upgrade from the extracted bundle with `install.sh --upgrade` (the signed
+  offline bundle is the only update path; the in-app updater is off).
+- In the lab the upgrade to rc13 was: backup taken, bundle applied,
+  integrity clean, migrations unchanged (13 Dec 2026).
+- Previous lab upgrades: backup taken, bundle applied, migration
+  2026_12_12_000002 applied for rc12, integrity clean (decisions 48
+  and 56).
+
+What changed in rc13
+- PHP dependency security update only; no code change. rc13 is rc12 plus
+  this update (commit 9ec9c5f on branch durg-cms-3.2; 6 files changed:
+  composer.lock, deps/composer.lock, VERSION, CHANGELOG-DURG.md,
+  README.md, SECURITY-DURG.md).
+- `composer audit --no-dev --locked` on rc12 found 33 published
+  advisories in 7 packages (8 high, 21 medium, 4 low), all reported after
+  the 3.1.0 audit. The packages are updated within their major versions
+  (36 packages updated in all, mostly Symfony patch releases, and one
+  new dependency, spomky-labs/aes-key-wrap):
+
+  Package                    rc12        rc13
+  -------------------------  ----------  ----------
+  laravel/framework          12.73.0     12.77.0
+  spomky-labs/pki-framework  1.6.3       1.6.4
+  spomky-labs/cbor-php       3.4.2       3.5.0
+  guzzlehttp/guzzle          7.17.0      7.18.0
+  league/commonmark          2.10.7      2.10.12
+  nesbot/carbon              3.15.1      3.15.2
+  web-auth/webauthn-lib      5.3.17      5.3.19
+
+- `composer audit` on rc13: no security vulnerability advisories found.
+  `npm audit` on rc13: 0 vulnerabilities (the lock file is unchanged).
+- README.md and SECURITY-DURG.md describe the rc11/rc12 features and
+  security changes (no rc13 feature change).
+
+What changed in rc12
+- HA pairs (lab test of a DURG-FW 142 HA pair; owner decisions of
+  12 December 2026):
+  - Pair link: Status > CARP links a firewall with its HA partner (primary /
+    secondary, same group; audited "ha.pair"). The header of every page of a
+    paired unit shows "HA primary|secondary · MASTER|BACKUP".
+  - Pair alerts, from the CARP state DURG-CMS reads from both units every
+    minute: critical "both firewalls MASTER" (split roles) and "no firewall
+    holds the shared addresses"; high "the secondary holds the shared
+    addresses" (warning while the primary is in maintenance mode); high
+    "CARP priority lowered for 5 minutes" without maintenance mode (e.g. a
+    state sync that never completed after a power failure, lab item K13);
+    warning "maintenance mode on". They resolve by themselves; the CARP page
+    lists the open ones.
+  - Pair-ordered firmware pushes: when one push (with reboot) includes both
+    units of a pair, the secondary is updated first; the primary starts only
+    when the secondary runs the update and is a healthy standby again
+    (online, BACKUP, priority not lowered, not in maintenance). If the
+    secondary's update fails, the primary is not touched. The primary waits
+    at most 6 hours.
+  - Secondary banner: on the secondary's pages whose settings the primary
+    synchronises (aliases, categories, rules, NAT, virtual IPs, schedules -
+    as set in the primary's HA settings) a banner says that changes made
+    there are overwritten at the next synchronisation, with a link to the
+    same page on the primary.
+- Security components: the firewall dashboard's "Packages" section (blank:
+  its fields did not match the unit's answer, and it would have listed
+  package names) is replaced by Security components: intrusion detection
+  (profile, detect / prevent, signature age), application detection,
+  antivirus (engine, web-proxy scanning, signature age), AI assistant,
+  file integrity, web GUI certificate and disk, each with OK / Check /
+  Attention / Off, from the security summary DURG-CMS already collects
+  every 5 minutes (no extra call to the firewall; last known values with
+  their age when offline). The installed software stays under
+  System > Plugins & Packages.
+
+What changed in rc11
+- CARP maintenance mode and "Enable CARP" now reach the firewall. rc10
+  reported "CARP status updated" without sending anything. The page asks
+  for confirmation (it says which firewall takes the shared addresses),
+  sends only what differs, reads the state back and writes "carp.change"
+  with before/after to the audit trail.
+- CARP page shows the role of the firewall (holds the shared addresses /
+  standby / split roles) and the state, skew, demotion and maintenance of
+  each shared address (rc10 listed only the configured addresses).
+- High Availability Sync page no longer puts the peer's password into the
+  page (the firewall API returns it in clear text; read-only users were
+  already excluded). The field stays empty; an empty field keeps the
+  stored password.
+- Company is now called Group in every text users see (menus, headings,
+  filters, roles such as "Group Admin", messages). The pages are served
+  under /groups; old /companies addresses redirect. The per-firewall menu
+  entry for interface groups reads "Interface Groups".
+  `durgctl enroll-import --group NAME` (`--company` still accepted).
+  Model, database and route names are unchanged. The status export (CSV)
+  names its first column "group" (was "company").
+- Enrollment refuses a renewal that names another management address unless
+  confirmed ("The firewall moved to a new management address" on the page,
+  `--moved` for durgctl): units with the default host name share the site
+  name "DURG-FW", and a second factory-fresh unit silently took over the
+  first unit's record in the lab.
+- Unit offline alert after 5 minutes (was 15): counted from the first
+  failed status poll (every minute) and evaluated then, critical, mailed
+  within a minute (alert mails now run every minute, were every 5),
+  resolved when the unit answers again. The first rc11 build still
+  evaluated it in the 5-minute summary run (11 minutes in the lab).
+- Alert mails were not sent at all when the mail language had never been
+  saved (settings from an older version or written by a script): the
+  mailer stopped on the missing setting. It now defaults to English, as
+  documented.
+- Status dashboard: the Services and VPN tiles open their pages (they were
+  links to nowhere).
+- sites/durg-cms-privileges.csv: "DURG-CMS: Security reports" matches the
+  report download with its query string
+  (`api/durgcms/report/download*`, DURG-FW kit 143 fix F7).
+- Package-name scan of every page for two units: the only names left are
+  data reported by the firewall (logs, process list, package list,
+  configuration backup) and the source-OS choice of a rule; none in
+  DURG-CMS's own texts.
+
+Acceptance results
+- rc13 re-run (on rc13, 13 December 2026; results-rc13-rerun.json; see
+  DURG-CMS-3.2.0-rc13-TEST-RECORD.md): RC11-01..08 and RC12-01..08, 16 cases,
+  16 PASS.
+- RC11-01 PASS - Groups under /groups (old addresses redirect),
+  "Interface Groups", Status dashboard tiles: /companies and /companies/1
+  answer 301 to /groups and /groups/1, /groups answers 200 with the groups
+  heading, "Interface Groups" in the menu, both tiles link.
+- RC11-02 PASS - CARP page shows which firewall holds the shared addresses:
+  units A "2 0 0" and B "0 2 0"; #6 holds the shared addresses (MASTER),
+  #7 is the standby (BACKUP), matching the units.
+- RC11-03 PASS - CARP maintenance mode from DURG-CMS reaches the firewall
+  (confirmation, audit trail): maintenance on moves #6 to BACKUP and #7 to
+  MASTER (units A "0 2 240" / B "2 0 0" in 0.3 s), off moves it back
+  (A "2 0 0" / B "0 2 0" in 3.2 s), repeat says "Nothing changed",
+  carp.change audited with before/after, confirmation function in the page.
+- RC11-04 PASS - High Availability Sync page never contains the peer
+  password: HTTP 200, password set on the unit, not in the HTML, field says
+  to leave it empty to keep it.
+- RC11-05 PASS - Saving the HA page with an empty password field keeps the
+  stored password; sync still works: saved, password kept, filter sync
+  successfully completed.
+- RC11-06 PASS - Enrollment refuses a renewal that names another management
+  address unless confirmed: refused without confirmation naming
+  https://192.168.100.51 -> https://192.168.100.99, renewed with it,
+  record unchanged after the rollback (https://192.168.100.51).
+- RC11-07 PASS - No page shows "Company" any more; every page renders:
+  170 pages rendered, 0 not-ok, none with the old name in visible text.
+- RC11-08 PASS - Unit-offline alert after 5 minutes, mailed at once,
+  resolved when the unit is back: alert open after 6.7 min, mailed after
+  7.2 min, mail received at 7.1 min, resolved 1.0 min after power-on.
+  Note: the first rc13 run failed because the lab mail server was not
+  running (test setup; alert raised at 6.7 min and resolved, mail not
+  possible); re-run with the lab mail server: PASS (the values above are
+  from the passing re-run in results-rc13-rerun.json).
+- RC12-01 PASS - Link two firewalls as an HA pair (audited): durg-ha-a is
+  primary and durg-ha-b the partner, records point at each other, sync
+  items "aliases,categories,rules,nat,virtualip" read from the primary,
+  ha.pair audited.
+- RC12-02 PASS - DURG-CMS reads the CARP state of both units every minute;
+  header shows role and state: #6 MASTER and #7 BACKUP with state 23 s old,
+  no HA alert.
+- RC12-03 PASS - Banner on the secondary's synchronised pages: banner on
+  #7 Aliases only, not on #6 Aliases or the #7 Status page.
+- RC12-04 PASS - Planned maintenance: warnings, resolved when it ends:
+  ha_maintenance/warning and ha_failover/warning after 0.7 min, none open
+  1.0 min after maintenance off.
+- RC12-05 PASS - Lowered CARP priority (K13) raises an alert after
+  5 minutes: alert after 7.2 min, resolved 0.7 min after the priority was
+  restored.
+- RC12-06 PASS - Primary fails: failover alert; resolved when the primary
+  takes the addresses back: failover alert after 3.1 min, LAN client
+  HTTP 200, resolved 1.0 min after power-on.
+- RC12-07 PASS - Firmware push to a pair runs in order: the secondary
+  first: primary waits ("queued") while the secondary is uploading, starts
+  when it is installed and a healthy standby in the simulated queue, and
+  does not start when the secondary failed. Tested with a fake queue and
+  a pack file that is missing; nothing was sent.
+- RC12-08 PASS - Firewall dashboard: Security components instead of the
+  blank Packages list: section shown on #1 (offline 23 hours, last known
+  values) and #6 (as reported 12 seconds ago) with intrusion detection,
+  antivirus, AI assistant, file integrity, certificate and disk.
+- Previous run (on rc12, 12 December 2026; rc13 changes no code):
+- RC11-01 PASS - Groups under /groups (old addresses redirect),
+  "Interface Groups", Status dashboard tiles: /companies and /companies/1
+  answer 301 to /groups and /groups/1, /groups answers 200, both tiles link.
+- RC11-02 PASS - CARP page shows which firewall holds the shared addresses:
+  #6 holds the shared addresses (MASTER), #7 is the standby (BACKUP),
+  matching the units.
+- RC11-03 PASS - CARP maintenance mode from DURG-CMS reaches the firewall
+  (confirmation, audit trail): maintenance on moves #6 to BACKUP and #7 to
+  MASTER, off moves it back, repeat says "Nothing changed", carp.change
+  audited with before/after.
+- RC11-04 PASS - High Availability Sync page never contains the peer
+  password: password set on the unit, not in the HTML, field says to leave
+  it empty to keep it.
+- RC11-05 PASS - Saving the HA page with an empty password field keeps the
+  stored password; sync still works: saved, password kept, filter sync
+  successfully completed.
+- RC11-06 PASS - Enrollment refuses a renewal that names another management
+  address unless confirmed: refused without confirmation naming both
+  addresses, renewed with it, record unchanged after the rollback.
+- RC11-07 PASS - No page shows "Company" any more; every page renders:
+  170 pages rendered, none not-ok, none with the old name in visible text.
+- RC11-08 PASS - Unit-offline alert after 5 minutes, mailed at once,
+  resolved when the unit is back: alert open after 6.1 min, mail received
+  at 7.0 min, resolved 2.1 min after power-on.
+- RC12-01 PASS - Link two firewalls as an HA pair (audited): durg-ha-a is
+  primary and durg-ha-b the partner, records point at each other, sync
+  items read from the primary, ha.pair audited.
+- RC12-02 PASS - DURG-CMS reads the CARP state of both units every minute;
+  header shows role and state: #6 MASTER and #7 BACKUP with state 13 s old,
+  no HA alert, headers "HA primary · MASTER" / "HA secondary · BACKUP".
+- RC12-03 PASS - Banner on the secondary's synchronised pages: banner on
+  #7 Aliases only, not on #6 Aliases or the #7 Status page.
+- RC12-04 PASS - Planned maintenance: warnings, resolved when it ends:
+  ha_maintenance/warning and ha_failover/warning after 1.0 min, none open
+  1.0 min after maintenance off.
+- RC12-05 PASS - Lowered CARP priority (K13) raises an alert after
+  5 minutes: alert after 6.1 min, resolved 1.0 min after the priority was
+  restored.
+- RC12-06 PASS - Primary fails: failover alert; resolved when the primary
+  takes the addresses back: failover alert after 2.8 min, LAN traffic OK,
+  resolved 1.0 min after power-on.
+- RC12-07 PASS - Firmware push to a pair runs in order: the secondary
+  first: primary waits while the secondary is uploading, starts when it is
+  installed and a healthy standby, and does not start when the secondary
+  failed. Tested with a fake queue; nothing was sent. Live record since
+  then: TR-143-01 HA-UPD-143 PASS (12 Dec 2026, real pack 3,818,271,232
+  bytes, secondary #7 first, primary #6 waited, both ended on 4.0.43,
+  primary MASTER, pfsync in sync; VIP outage not measured).
+- RC12-08 PASS - Firewall dashboard: Security components instead of the
+  blank Packages list: section shown on #1 (offline, last known values)
+  and #6 with intrusion detection, antivirus, AI assistant, file
+  integrity, certificate and disk.
+
+Open observations
+- rc13 acceptance re-run (13 December 2026): RC11-01..08 and RC12-01..08,
+  16 cases, all PASS (results-rc13-rerun.json; see
+  DURG-CMS-3.2.0-rc13-TEST-RECORD.md). RC11-08 note: the first rc13 run
+  failed because the lab mail server was not running (test setup; alert
+  raised at 6.7 min and resolved, mail not possible); re-run with the lab
+  mail server: PASS (alert open after 6.7 min, mail received at 7.1 min,
+  resolved 1.0 min after power-on). The lab upgrade rc12 -> rc13 (backup
+  first, integrity clean, migrations unchanged) is recorded above; it is
+  not an acceptance result.
+- RC12-02 empty CARP-cache read: on the first run, one read of the CARP
+  cache came back empty; not explained and not reproduced in 3 reruns
+  (decision 56). The recorded RC12-02 result is PASS.
+- HA alerts depend on the DURG-FW K13 fix in 4.0.43: from 4.0.43 a unit
+  repairs a state sync that never completed by itself 2-5 min after boot
+  (decision 58). On a unit without that fix the rc12 "CARP priority
+  lowered" alert reports the stuck condition instead. On 4.0.43:
+  TR-143-01 case HA-K13-143 PASS - 6 power-offs of the secondary
+  (60 s / 15 min alternating), 0 stuck, pfsync in sync 0.1 s after SSH
+  was up.
+- Pair-ordered push: RC12-07 was tested with a fake queue and a pack
+  without a file; nothing was sent to a unit (decision 56,
+  results-rc12.json). Live record since then: TR-143-01 case HA-UPD-143
+  PASS (12 Dec 2026, real pack 3,818,271,232 bytes; secondary #7 first,
+  primary #6 waited; both ended on 4.0.43, primary MASTER, pfsync in
+  sync). VIP outage during that push was not measured.
+- RC11-03 failed once when the standby stayed demoted after a hard
+  power-off (K13, decision 51); the recorded result is the later PASS.
+- Lab state left as is after the tests: DURG-CMS mail settings pointed at
+  the lab mail server with alert e-mail switched off again, and the HA
+  pair #6/#7 stays linked in the lab (decisions 52 and 56).
+
+Known limits
+- HA pair alerts and the pair header apply to units linked as a pair on
+  Status > CARP, in the same group. The banner follows the synchronised
+  items set in the primary's HA settings; the lab pair's items were
+  aliases, categories, rules, NAT and virtual IPs (RC12-01).
+- A pair-ordered push waits at most 6 hours for the secondary; the sources
+  do not state what happens to the primary push after that wait.
+  Open: behaviour after the 6-hour wait to be confirmed.
+- Security components come from the 5-minute security summary; when a unit
+  is offline the section shows the last known values with their age.
+- CARP switching sends only what differs and reads the state back; a
+  repeat with the same state changes nothing.
+- Units enrolled before DURG-FW 4.0.42 need a renewed enrollment for the
+  "DURG-CMS: Security reports" privilege (rc10).
+- Names reported by the firewall itself (logs, process list, package list,
+  configuration backup) and the source-OS choice of a rule remain visible
+  as unit data; DURG-CMS's own texts carry none.
