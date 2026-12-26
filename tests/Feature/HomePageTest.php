@@ -81,7 +81,7 @@ class HomePageTest extends TestCase
 
         $d = $this->actingAs($this->admin)->get('/dashboard');
         $d->assertOk()->assertSee('Threats · last 7 days')->assertSee('Seen at several units')->assertSee('Compliance by unit')
-            ->assertSee('Phi-3.5-mini (3)', false)->assertSee('94 %');
+            ->assertSee('language model (3)', false)->assertSee('94 %');
     }
 
     public function test_posture_is_100_without_issues_and_null_without_units(): void

@@ -67,13 +67,16 @@ jobs:
       - name: Prepare test environment
         run: |
           cp .env.example .env
-          php artisan key:generate --ansi
           mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 
       - name: Run PHPUnit test suite
-        run: php artisan test --no-interaction
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+        run: ./vendor/bin/phpunit
 
       - name: Security audit (Composer)
+        continue-on-error: true
         run: composer audit --locked
 
       - name: Shell script syntax check

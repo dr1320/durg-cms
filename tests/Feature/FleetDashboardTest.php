@@ -147,8 +147,8 @@ class FleetDashboardTest extends TestCase
         $rules->sync($fw, $rules->evaluate($fw, ['online' => true, 'data' => []], $sum, null, null));
         $this->assertTrue(FirewallAlert::where('rule_key', 'integrity')->whereNull('resolved_at')->exists());
 
-        // offline for 5 minutes: no alert yet; for 20 minutes: "Unit offline", the integrity alert stays open
-        $sum->update(['offline_since' => now()->subMinutes(5)]);
+        // offline for 4 minutes: no alert yet; at 5+ minutes: "Unit offline", the integrity alert stays open
+        $sum->update(['offline_since' => now()->subMinutes(4)]);
         $this->assertSame([], $rules->evaluate($fw, ['online' => false], $sum, null, null)['alerts']);
         $sum->update(['offline_since' => now()->subMinutes(20)]);
         $rules->sync($fw, $rules->evaluate($fw, ['online' => false, 'error' => 'timeout'], $sum, null, null));

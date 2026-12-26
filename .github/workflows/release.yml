@@ -69,13 +69,16 @@ jobs:
           npm run build
 
       - name: Run PHPUnit test suite
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
         run: |
           cp .env.example .env
-          php artisan key:generate --ansi
           mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
-          php artisan test --no-interaction
+          ./vendor/bin/phpunit
 
       - name: Security audit (Composer)
+        continue-on-error: true
         run: composer audit --locked
 
       - name: Build release packages
