@@ -118,7 +118,9 @@ Two firewalls in the same group can be linked as an **HA Pair** from **Status â€
 
 ## 7. Configuration Backups
 
-- Navigate to **Backups** to trigger on-demand backups or review scheduled snapshots.
+- **Configuration history** (firewall menu *Appliance Management*, global administrators): every version of a firewall's configuration, encrypted. *Read now* fetches the current one, *Changes* shows what differs from the version before, *Download* gives the complete file with its passwords and keys and is audited.
+- **Approved baseline and drift:** press *Approve as baseline* on the version you have checked and write down why it is correct. DURG-CMS then reads the unit every night and raises an alert when it differs. After a planned change, approve the new version.
+- **Capabilities** (sidebar for the fleet, firewall menu for one unit): what DURG-CMS can do with each unit, and why not. Add a release to *Tested releases* after testing it on a lab unit. *Refuse untested changes* then protects all other units; it is off until you switch it on.
 - **Backup Encryption:** Manual system backup archives require an encryption password of at least **12 characters**.
 - **Size Optimization:** Host backups exclude multi-GB firmware update packs to keep archives fast and compact.
 - **Restore Limits:** Uploaded restore archives are validated for size and format before application.

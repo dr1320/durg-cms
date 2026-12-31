@@ -3,11 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\Firewall;
+use App\Services\ConfigDriftDetector;
+use App\Services\ConfigNormalizer;
+use App\Services\ConfigSnapshotStore;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 
 class PullFirewallConfigBackupJob implements ShouldQueue
 {
@@ -15,9 +17,12 @@ class PullFirewallConfigBackupJob implements ShouldQueue
 
     public int $firewallId;
 
-    public function __construct(int $firewallId)
+    public string $reason;
+
+    public function __construct(int $firewallId, string $reason = 'scheduled')
     {
         $this->firewallId = $firewallId;
+        $this->reason = $reason;
     }
 
     public function handle(): void
@@ -51,22 +56,35 @@ class PullFirewallConfigBackupJob implements ShouldQueue
                 $backupRecord->update(['status' => 'failed', 'error_message' => 'Firewall API backup download failed or returned invalid XML (no DURG-FW configuration root).']);
                 return;
             }
+            app(ConfigNormalizer::class)->normalize($content);      // refuses broken XML
 
-            $finalFile = "firewall-backups/{$firewall->company_id}/{$firewall->id}/config.xml";
-            Storage::disk('local')->makeDirectory("firewall-backups/{$firewall->company_id}/{$firewall->id}");
-            Storage::disk('local')->put($finalFile, $content);
+            $store = app(ConfigSnapshotStore::class);
+            $store->importLegacy($firewall);
+            $snap = $store->add($firewall, $content, $this->reason);
 
             $backupRecord->update([
-                'path'          => $finalFile,
-                'sha256_hash'   => hash('sha256', $content),
-                'size_bytes'    => strlen($content),
+                'path'          => null,
+                'sha256_hash'   => $snap->sha256_hash,
+                'size_bytes'    => $snap->size_bytes,
                 'status'        => 'success',
                 'pulled_at'     => now(),
                 'error_message' => null,
             ]);
-
+        } catch (\Throwable $e) {
+            // before 3.3 an unreachable unit left the record at "running"
+            if (isset($backupRecord)) {
+                $backupRecord->update(['status' => 'failed', 'error_message' => mb_substr($e->getMessage(), 0, 500)]);
+            }
+            Log::warning("Firewall [{$this->firewallId}] configuration backup failed: " . $e->getMessage());
+            return;
         } finally {
             $lock->release();
+        }
+
+        try {
+            app(ConfigDriftDetector::class)->check($firewall);
+        } catch (\Throwable $e) {
+            Log::warning("Firewall [{$this->firewallId}] drift check failed: " . $e->getMessage());
         }
     }
 }

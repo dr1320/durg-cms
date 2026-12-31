@@ -91,6 +91,9 @@ class CollectSecuritySummaryJob implements ShouldQueue, ShouldBeUnique
             }
         }
         $sum->save();
+        if (is_array($status) && ($status['online'] ?? true) !== false) {
+            app(\App\Services\CapabilityMatrix::class)->record($fw, $sum, $status);
+        }
         $this->recordDay($fw, $sum, is_array($status) && ($status['online'] ?? true) === false);
 
         $baseline = SystemSetting::where('key', 'durg_baseline_release')->value('value');

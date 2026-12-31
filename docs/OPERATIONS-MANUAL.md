@@ -69,6 +69,7 @@ sudo ./install.sh --https 192.168.10.5
   sudo durgctl backup
   ```
   Backups omit multi-GB firmware update packs (`3.2.0-rc3+`) to keep archives manageable.
+- **Configuration history (3.3):** the versions in `storage/app` are encrypted with `APP_KEY`. The host backup contains both; without the key they cannot be read.
 - **Upgrade procedure:** Always run `sudo durgctl backup` before extracting a new release bundle and running `install.sh`.
 
 ---

@@ -7,19 +7,18 @@ class FirewallBackupController extends Controller
 {
     public function download(Firewall $firewall)
     {
-        $backup = $firewall->configBackup;
-        if (!$backup || $backup->status !== 'success' || !preg_match('/\.xml$/', $backup->path) || !\Illuminate\Support\Facades\Storage::disk('local')->exists($backup->path)) {
+        $store = app(\App\Services\ConfigSnapshotStore::class);
+        $store->importLegacy($firewall);
+        $snap = $store->latest($firewall);
+        if (!$snap) {
             return back()->with('error', 'Backup file not found or invalid.');
         }
-        return \Illuminate\Support\Facades\Storage::disk('local')->download(
-            $backup->path,
-            "{$firewall->name}_config_" . $backup->pulled_at->format('Ymd_His') . ".xml"
-        );
+        return app(FirewallConfigController::class)->download($firewall, $snap);
     }
 
     public function trigger(Firewall $firewall)
     {
-        \App\Jobs\PullFirewallConfigBackupJob::dispatch($firewall->id);
+        \App\Jobs\PullFirewallConfigBackupJob::dispatch($firewall->id, 'manual');
         return response()->json(['queued' => true]);
     }
 

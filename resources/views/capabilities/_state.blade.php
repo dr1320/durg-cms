@@ -1,0 +1,2 @@
+@php($tones = ['supported' => 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200', 'untested' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200', 'stale' => 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200', 'unavailable' => 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200'])
+<span class="text-xs font-medium rounded px-1.5 py-0.5 whitespace-nowrap {{ $tones[$state] }}">{{ isset($n) ? $n.' ' : '' }}{{ __($state) }}</span>

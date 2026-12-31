@@ -62,6 +62,8 @@ class Firewall extends Model
         'is_dirty' => 'boolean',
         'durg_api_user_expires' => 'date',
         'durg_enrolled_at' => 'datetime',
+        'is_lab' => 'boolean',
+        'platform_verified_at' => 'datetime',
     ];
 
     public function getRouteKeyName()
@@ -99,7 +101,8 @@ class Firewall extends Model
         return new \App\Services\DurgFwApiService($this);
     }
 
-    public function company()
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Company, $this> */
+    public function company(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
@@ -148,13 +151,28 @@ class Firewall extends Model
         return $this->ha_role === 'primary' ? $this : $this->haPeer;
     }
 
-    public function configBackup()
+    /** @return \Illuminate\Database\Eloquent\Relations\HasOne<FirewallConfigBackup, $this> */
+    public function configBackup(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(FirewallConfigBackup::class);
     }
 
-    /** DURG-CMS 2.9.0: last security summary (dashboard) */
-    public function securitySummary()
+    /**
+     * DURG-CMS 3.3: last comparison with the approved baseline
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<ConfigDrift, $this>
+     */
+    public function configDrift(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ConfigDrift::class);
+    }
+
+    /**
+     * DURG-CMS 2.9.0: last security summary (dashboard)
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<FirewallSummary, $this>
+     */
+    public function securitySummary(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(FirewallSummary::class);
     }

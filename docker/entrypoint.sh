@@ -43,6 +43,11 @@ php artisan route:cache || echo "[durg] route:cache skipped"
 php artisan view:cache
 php artisan event:cache || true
 
+# DURG-CMS 3.3: encrypts the configuration backups that 3.2 and older kept unencrypted
+if [ "$role" = "app" ]; then
+  php artisan durg:config-history || echo "[durg] old configuration backups not converted; tried again tonight"
+fi
+
 # Docker Desktop for Linux maps container root to the desktop user, so the
 # stack runs as root there. FPM then needs -R.
 if [ "$(id -u)" = 0 ] && [ "$role" = app ]; then
