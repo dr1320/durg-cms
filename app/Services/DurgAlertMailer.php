@@ -27,6 +27,8 @@ class DurgAlertMailer
 
     public array $sent = [];
 
+    private ?array $held = null;
+
     public function __construct(private ?Carbon $now = null)
     {
         $this->now ??= Carbon::now();
@@ -70,6 +72,40 @@ class DurgAlertMailer
             'first_seen' => $a->first_seen_at?->timezone(config('app.timezone'))->format('d M Y H:i'), 'url' => $url];
     }
 
+    /**
+     * 3.3: open alerts that were not mailed yet, without the units in a maintenance window
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<FirewallAlert>
+     */
+    private function due(string $severity): \Illuminate\Database\Eloquent\Builder
+    {
+        return FirewallAlert::open()->whereNull('mailed_at')->where('severity', $severity)->whereNotIn('firewall_id', $this->held())
+            ->with('firewall.company')->orderBy('first_seen_at');
+    }
+
+    /** units in a maintenance window; their waiting alerts get one "held" entry in the history */
+    private function held(): array
+    {
+        if ($this->held === null) {
+            $this->held = \App\Models\MaintenanceWindow::heldUnits($this->now);
+            if ($this->held) {
+                FirewallAlert::open()->whereNull('mailed_at')->whereIn('firewall_id', $this->held)
+                    ->whereDoesntHave('events', fn ($e) => $e->where('event', 'held'))->get()
+                    ->each(fn ($a) => $a->record('held', 'mail held: maintenance window'));
+            }
+        }
+
+        return $this->held;
+    }
+
+    private function mailed(iterable $alerts, string $field = 'mailed_at'): void
+    {
+        foreach ($alerts as $a) {
+            $a->update([$field => $this->now]);
+            $a->record('mailed', $field === 'mailed_at' ? null : 'resolved');
+        }
+    }
+
     private function send(array $to, string $kind, array $items, string $lang): bool
     {
         if (! $to || ! $items) {
@@ -97,25 +133,25 @@ class DurgAlertMailer
         $lang = in_array($s['alert_mail_language'] ?? 'en', ['en', 'hi', 'both'], true) ? ($s['alert_mail_language'] ?? 'en') : 'en';   // rc11: no mail at all when the language was never saved
 
         $toCrit = self::recipients($s['alert_mail_to_critical'] ?? '');
-        foreach (FirewallAlert::open()->whereNull('mailed_at')->where('severity', 'critical')->with('firewall.company')->orderBy('first_seen_at')->get() as $a) {
+        foreach ($this->due('critical')->get() as $a) {
             if ($this->send($toCrit, 'critical', [self::item($a)], $lang)) {
-                $a->update(['mailed_at' => $this->now]);
+                $this->mailed([$a]);
             }
         }
 
         if (! self::inQuiet($s['alert_mail_quiet'] ?? '', $this->now)) {
-            $high = FirewallAlert::open()->whereNull('mailed_at')->where('severity', 'high')->with('firewall.company')->orderBy('first_seen_at')->limit(50)->get();
+            $high = $this->due('high')->limit(50)->get();
             if ($high->isNotEmpty() && $this->send(self::recipients($s['alert_mail_to_high'] ?? ''), 'high', $high->map(fn ($a) => self::item($a))->all(), $lang)) {
-                FirewallAlert::whereIn('id', $high->pluck('id'))->update(['mailed_at' => $this->now]);
+                $this->mailed($high);
             }
         }
 
         if (($s['alert_mail_resolved'] ?? '0') === '1') {
             $res = FirewallAlert::whereNotNull('resolved_at')->whereNotNull('mailed_at')->whereNull('resolved_mailed_at')
-                ->with('firewall.company')->limit(50)->get();
+                ->whereNotIn('firewall_id', $this->held())->with('firewall.company')->limit(50)->get();
             $to = self::recipients(implode(',', [$s['alert_mail_to_critical'] ?? '', $s['alert_mail_to_high'] ?? '']));
             if ($res->isNotEmpty() && $this->send($to, 'resolved', $res->map(fn ($a) => self::item($a))->all(), $lang)) {
-                FirewallAlert::whereIn('id', $res->pluck('id'))->update(['resolved_mailed_at' => $this->now]);
+                $this->mailed($res, 'resolved_mailed_at');
             }
         }
     }
@@ -128,9 +164,9 @@ class DurgAlertMailer
             return;
         }
         $lang = in_array($s['alert_mail_language'] ?? 'en', ['en', 'hi', 'both'], true) ? ($s['alert_mail_language'] ?? 'en') : 'en';   // rc11: no mail at all when the language was never saved
-        $warn = FirewallAlert::open()->whereNull('mailed_at')->where('severity', 'warning')->with('firewall.company')->orderBy('first_seen_at')->limit(100)->get();
+        $warn = $this->due('warning')->limit(100)->get();
         if ($warn->isNotEmpty() && $this->send(self::recipients($s['alert_mail_to_warning'] ?? ''), 'digest', $warn->map(fn ($a) => self::item($a))->all(), $lang)) {
-            FirewallAlert::whereIn('id', $warn->pluck('id'))->update(['mailed_at' => $this->now]);
+            $this->mailed($warn);
         }
     }
 }

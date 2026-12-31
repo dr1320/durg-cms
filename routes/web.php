@@ -121,6 +121,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // DURG-CMS 2.9.0: acknowledge a dashboard alert (not for read-only users; tenant checked in the controller)
     Route::post('/alerts/{alert}/acknowledge', [App\Http\Controllers\FirewallAlertController::class, 'acknowledge'])
         ->middleware(['deny.readonly', 'throttle:60,1'])->name('alerts.acknowledge');
+    // DURG-CMS 3.3: VPN connections that must be up, and maintenance windows
+    Route::post('/firewall/{firewall}/vpn-expected', [App\Http\Controllers\MaintenanceController::class, 'expect'])
+        ->middleware([App\Http\Middleware\EnsureTenantScope::class, App\Http\Middleware\CheckRole::class . ':admin'])->name('firewall.vpn-expected');
+    Route::prefix('maintenance')->name('maintenance.')->middleware(App\Http\Middleware\CheckRole::class . ':admin')->group(function () {
+        Route::get('/', [App\Http\Controllers\MaintenanceController::class, 'index'])->name('index');
+        Route::post('/', [App\Http\Controllers\MaintenanceController::class, 'store'])->name('store');
+        Route::post('/{window}/end', [App\Http\Controllers\MaintenanceController::class, 'end'])->name('end');
+    });
     // DURG-CMS 3.2: time-limited block of an alert's source on its unit (tenant checked in the controller)
     Route::post('/alerts/{alert}/block', [App\Http\Controllers\FirewallIpBlockController::class, 'store'])
         ->middleware(['deny.readonly', 'throttle:20,1'])->name('alerts.block');

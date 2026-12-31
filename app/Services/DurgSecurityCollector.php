@@ -228,6 +228,22 @@ class DurgSecurityCollector
         if (is_array($p = $r['pf'] ?? null)) {
             $out['pf'] = ['states' => $int($p['states'] ?? null), 'blocked_packets' => $int($p['blocked_packets'] ?? null)];
         }
+        // 3.3: VPN connections (DURG-FW kit 142+); the id is the peer's key when the unit sends it (kit 144+)
+        if (is_array($v = $r['vpn'] ?? null)) {
+            $out['vpn'] = ['peers' => []];
+            foreach (['wireguard_peers', 'wireguard_connected', 'ipsec_established', 'ipsec_connecting', 'openvpn_instances', 'ipsec_auth_failures'] as $k) {
+                $out['vpn'][$k] = max(0, (int) ($v[$k] ?? 0));
+            }
+            foreach (array_slice(is_array($v['peers'] ?? null) ? $v['peers'] : [], 0, 10) as $p) {
+                if (is_array($p) && ($t = $str($p['tunnel'] ?? null, 20))) {
+                    $end = $str($p['endpoint'] ?? null, 60) ?? '-';
+                    $key = preg_match('#\A[A-Za-z0-9+/=]{8,44}\z#', (string) ($p['key'] ?? '')) ? $p['key'] : preg_replace('/:\d+$/', '', $end);
+                    $out['vpn']['peers'][] = ['id' => "{$t}|{$key}", 'name' => $str($p['name'] ?? null, 60) ?? "{$t} {$end}", 'tunnel' => $t, 'endpoint' => $end,
+                        'state' => in_array($p['state'] ?? null, ['connected', 'idle', 'never'], true) ? $p['state'] : 'never',
+                        'last_handshake' => $str($p['last_handshake'] ?? null, 40)];
+                }
+            }
+        }
         // DURG-FW 4.0.22: Layer 7 applications, AI assistant, components
         if (is_array($ap = $r['apps'] ?? null)) {
             $out['apps'] = ['total' => max(0, (int) ($ap['total'] ?? 0)), 'blocked' => max(0, (int) ($ap['blocked'] ?? 0)), 'top' => [], 'by_category' => []];

@@ -120,6 +120,8 @@ Two firewalls in the same group can be linked as an **HA Pair** from **Status â€
 
 - **Configuration history** (firewall menu *Appliance Management*, global administrators): every version of a firewall's configuration, encrypted. *Read now* fetches the current one, *Changes* shows what differs from the version before, *Download* gives the complete file with its passwords and keys and is audited.
 - **Approved baseline and drift:** press *Approve as baseline* on the version you have checked and write down why it is correct. DURG-CMS then reads the unit every night and raises an alert when it differs. After a planned change, approve the new version.
+- **Maintenance windows** (sidebar, administrators): choose a firewall, a group or the fleet, the hours and a reason. Alert mails are held during the window and sent afterwards for what is still open.
+- **VPN connections that must be up:** select them at the end of a firewall's alerts page. Only these raise a "VPN down" alert.
 - **Capabilities** (sidebar for the fleet, firewall menu for one unit): what DURG-CMS can do with each unit, and why not. Add a release to *Tested releases* after testing it on a lab unit. *Refuse untested changes* then protects all other units; it is off until you switch it on.
 - **Backup Encryption:** Manual system backup archives require an encryption password of at least **12 characters**.
 - **Size Optimization:** Host backups exclude multi-GB firmware update packs to keep archives fast and compact.

@@ -55,18 +55,6 @@ parameters:
 			path: ../app/Http/Controllers/CompanyController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 2
-			path: ../app/Http/Controllers/FirewallAlertController.php
-
-		-
-			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Http/Controllers/FirewallAlertsController.php
-
-		-
 			message: '#^Offset ''associated_rule_id'' on array\{interface\: mixed, protocol\: mixed, destination_port\: mixed, dstport\: mixed, target\: mixed, local_port\: mixed, local\-port\: mixed, descr\: mixed, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -101,12 +89,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: ../app/Http/Controllers/FirewallEnrollmentController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Http/Controllers/FirewallIpBlockController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$createdBy\.$#'
@@ -325,18 +307,6 @@ parameters:
 			path: ../app/Rules/DurgPasswordPolicy.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgAlertMailer.php
-
-		-
-			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 4
-			path: ../app/Services/DurgAlertMailer.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -355,31 +325,7 @@ parameters:
 			path: ../app/Services/DurgEnrollmentService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$acknowledgedBy\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 2
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
 			message: '#^Relation ''createdBy'' is not found in App\\Models\\FirewallIpBlock model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: ../app/Services/DurgFleetDashboard.php
@@ -451,28 +397,10 @@ parameters:
 			path: ../app/Services/DurgHaPair.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 2
-			path: ../app/Services/DurgHome.php
-
-		-
 			message: '#^Left side of && is always true\.$#'
 			identifier: booleanAnd.leftAlwaysTrue
 			count: 1
 			path: ../app/Services/DurgHome.php
-
-		-
-			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgHome.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgIpBlocker.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$firewall\.$#'
@@ -497,24 +425,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: ../app/Services/DurgMail.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgReportBuilder.php
-
-		-
-			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgReportBuilder.php
-
-		-
-			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgReportBuilder.php
 
 		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'

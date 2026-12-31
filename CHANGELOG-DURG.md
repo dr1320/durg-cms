@@ -13,6 +13,13 @@
   untested, stale or unavailable, with the reason. "Refuse untested changes" (off by default) refuses changes on units
   whose release is not on the list of tested releases or was not verified for 24 hours (`DURG_PLATFORM_STALE_HOURS`).
   Lab units accept untested releases. IP blocks, updates, restarts and diagnostics always work.
+- **Alert history.** Every alert keeps its steps: opened, severity changed, acknowledged, mailed, held, resolved. A
+  problem that returns within an hour reopens its alert instead of making a new one; it is mailed again when it is
+  critical, worse, or was already reported as resolved.
+- **Maintenance windows** for a firewall, a group or the fleet: alert mails are held, polling and alerts go on, and what
+  is still open afterwards is mailed then.
+- **New alerts:** an expected VPN connection is down (chosen on the alerts page of a firewall), a gateway with 20 % loss
+  or 500 ms delay, and a security summary that has not arrived for an hour although the unit answers.
 - A backup that fails because the unit does not answer is now recorded as failed; it stayed at "running" before.
 - Going back to 3.2 after this update: 3.2 cannot read the encrypted versions and makes a new backup.
 
