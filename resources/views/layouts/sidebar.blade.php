@@ -169,6 +169,17 @@
                 <span :class="collapsed ? 'md:hidden' : 'block'" class="transition-opacity duration-300">{{ __('Reports') }}</span>
             </a>
 
+            {{-- DURG-CMS 3.3: maintenance windows --}}
+            @if(Auth::user()->isAdmin())
+                <a href="{{ route('maintenance.index') }}"
+                    class="group flex items-center px-2 py-2 text-base font-medium rounded-md sidebar-nav-item {{ request()->routeIs('maintenance.*') ? 'active' : '' }}">
+                    <svg class="mr-3 h-6 w-6 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span :class="collapsed ? 'md:hidden' : 'block'" class="transition-opacity duration-300">{{ __('Maintenance') }}</span>
+                </a>
+            @endif
+
             {{-- DURG-CMS 3.2: the fleet update channel (signature packs, firmware) --}}
             @if(Auth::user()->isGlobalAdmin())
                 {{-- DURG-CMS 3.3: capabilities and drift of the fleet --}}

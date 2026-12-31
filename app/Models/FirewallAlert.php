@@ -29,14 +29,28 @@ class FirewallAlert extends Model
         'resolved_mailed_at' => 'datetime',
     ];
 
-    public function firewall()
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Firewall, $this> */
+    public function firewall(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Firewall::class);
     }
 
-    public function acknowledgedBy()
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<User, $this> */
+    public function acknowledgedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class, 'acknowledged_by');
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\HasMany<FirewallAlertEvent, $this> */
+    public function events(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(FirewallAlertEvent::class)->orderBy('id');
+    }
+
+    /** DURG-CMS 3.3: the history of the alert */
+    public function record(string $event, ?string $detail = null, ?int $user = null): void
+    {
+        FirewallAlertEvent::create(['firewall_alert_id' => $this->id, 'event' => $event, 'detail' => $detail !== null ? mb_substr($detail, 0, 500) : null, 'user_id' => $user]);
     }
 
     public function scopeOpen(Builder $q): Builder

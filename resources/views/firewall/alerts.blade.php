@@ -14,6 +14,11 @@
             this.busy = false; if (r.ok) { window.location.reload(); } else { alert('Not saved (HTTP ' + r.status + ')'); }
         } }">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-5 text-gray-900 dark:text-gray-100">
+            @if ($window)
+                <div class="p-3 rounded-md border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-200 text-sm">
+                    {{ __('Maintenance until') }} {{ $window->ends_at->toDateTimeString() }}: {{ $window->reason }}. {{ __('Alerts are recorded, mails are held.') }}
+                </div>
+            @endif
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex flex-wrap gap-2 text-sm">
                     @foreach (['critical', 'high', 'warning'] as $sv)
@@ -43,7 +48,8 @@
                                         ['Count', $a->count], ['Rule', $a->rule_key], ['Resolved', $a->resolved_at?->toDateTimeString()],
                                         ['Acknowledged', $a->acknowledged_at ? ($a->acknowledgedBy?->name . ', ' . $a->acknowledged_at->toDateTimeString()) : null],
                                         ['Comment', $a->ack_comment], ['Detail', $a->detail]],
-                                    'lines' => $a->evidence ?? [], 'note' => $a->advice,
+                                    'lines' => array_merge($a->evidence ?? [], ['History:'], $a->events->map(fn ($e) => $e->created_at?->toDateTimeString() . '  ' . $e->event
+                                        . ($e->user ? ' by ' . $e->user->name : '') . ($e->detail ? ': ' . $e->detail : ''))->all()), 'note' => $a->advice,
                                     'links' => array_values(array_filter([
                                         str_starts_with($a->category, 'ids') || $a->category === 'ids' ? ['href' => route('services.ids.index', $firewall), 'label' => 'IDS alerts of this unit'] : null,
                                         ['href' => route('firewall.dashboard', $firewall), 'label' => 'Firewall dashboard'],
@@ -70,6 +76,7 @@
                     </tbody>
                 </table>
             </div>
+            @include('firewall.partials.vpn-expectations')
         </div>
     </div>
 </x-app-layout>

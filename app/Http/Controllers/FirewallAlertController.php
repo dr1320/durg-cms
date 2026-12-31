@@ -31,6 +31,8 @@ class FirewallAlertController extends Controller
             ? ['acknowledged_at' => null, 'acknowledged_by' => null, 'ack_comment' => null]
             : ['acknowledged_at' => now(), 'acknowledged_by' => $user->id, 'ack_comment' => $comment ?: null]);
 
+        $alert->record($undo ? 'unacknowledged' : 'acknowledged', $undo ? null : $comment, $user->id);
+
         DurgAudit::log($undo ? 'alert.unacknowledge' : 'alert.acknowledge', [
             'alert' => $alert->id,
             'firewall' => $alert->firewall?->name,
