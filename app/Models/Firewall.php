@@ -137,7 +137,8 @@ class Firewall extends Model
      * Get the config backup for this firewall.
      */
     /** rc12: the other firewall of this unit's HA pair */
-    public function haPeer()
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Firewall, $this> */
+    public function haPeer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Firewall::class, 'ha_peer_id');
     }

@@ -20,7 +20,7 @@
   <staticroutes version="1.0.0"><route uuid="20000000-0000-4000-8000-000000000003"><network>203.0.113.0/24</network><gateway>WAN_GW</gateway><descr>Lab</descr><disabled>0</disabled></route></staticroutes>
   <nat>
     <outbound><mode>automatic</mode></outbound>
-    <rule uuid="20000000-0000-4000-8000-000000000004"><interface>wan</interface><target>198.51.100.10</target><local-port>443</local-port><descr>Web server</descr><created><username>root@192.0.2.9</username><time>1.0</time></created><updated><username>root@192.0.2.9</username><time>2.0</time></updated></rule>
+    <rule uuid="20000000-0000-4000-8000-000000000004"><interface>wan</interface><target>198.51.100.10</target><local-port>443</local-port><descr>Web server</descr><audit>{"username":"root@192.0.2.9","time":"1.0"}</audit><created><username>root@192.0.2.9</username><time>1.0</time></created><updated><username>root@192.0.2.9</username><time>2.0</time></updated></rule>
   </nat>
   <filter>
     <rule><type>pass</type><interface>lan</interface><descr>First</descr></rule>

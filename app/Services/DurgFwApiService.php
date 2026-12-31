@@ -52,6 +52,11 @@ class DurgFwApiService
      */
     public function request(string $method, string $endpoint, array $data = [])
     {
+        // 3.3: changes to aliases, rules and NAT from the pages become a change plan
+        $planned = app(PlanRecorder::class)->intercept($this->firewall, strtoupper($method), $endpoint, $data);
+        if ($planned !== null) {
+            return $planned;
+        }
         $url = $this->baseUrl . '/' . ltrim($endpoint, '/');
 
         $client = Http::withOptions(FirewallHttpOptions::get($this->firewall->tls_public_key_pin, $this->firewall->url))
@@ -785,6 +790,7 @@ class DurgFwApiService
         ];
 
         $res = $this->post('/api/firewall/alias/addItem', $payload);
+        self::assertSaved($res, 'Alias not created');
         $this->applyFirewallAliases();
         return [
             'status' => 200,
@@ -811,7 +817,6 @@ class DurgFwApiService
 
         $payload = [
             'alias' => [
-                'enabled' => '1',
                 'name' => $data['name'] ?? '',
                 'type' => $data['type'] ?? 'host',
                 'description' => $data['descr'] ?? ($data['description'] ?? ''),
@@ -820,6 +825,7 @@ class DurgFwApiService
         ];
 
         $res = $this->post("/api/firewall/alias/setItem/{$uuid}", $payload);
+        self::assertSaved($res, 'Alias not saved');
         $this->applyFirewallAliases();
         return [
             'status' => 200,
@@ -831,6 +837,7 @@ class DurgFwApiService
     public function deleteFirewallAlias(string $id): array
     {
         $res = $this->post("/api/firewall/alias/delItem/{$id}");
+        self::assertSaved($res, 'Alias not deleted');
         $this->applyFirewallAliases();
         return [
             'status' => 200,
@@ -888,6 +895,8 @@ class DurgFwApiService
                 'icmptype' => $row['icmptype'] ?? '',
                 'sched' => $row['sched'] ?? '',
                 'is_automatic' => !empty($row['is_automatic']),
+                'sequence' => $row['sequence'] ?? '',
+                'prio_group' => $row['prio_group'] ?? '',
             ];
         }
 
@@ -1030,14 +1039,11 @@ class DurgFwApiService
             'destination_not' => $destNot ? '1' : '0',
         ];
 
-        if ($srcPort !== '') {
-            $rule['source_port'] = $srcPort;
-        }
-        if ($dstPort !== '') {
-            $rule['destination_port'] = $dstPort;
-        }
-        if (!empty($data['gateway'])) {
-            $rule['gateway'] = $data['gateway'];
+        // always sent: an emptied port or gateway must be removed from an existing rule
+        $rule['source_port'] = $srcPort;
+        $rule['destination_port'] = $dstPort;
+        if (array_key_exists('gateway', $data)) {
+            $rule['gateway'] = (string) $data['gateway'];
         }
         if (isset($data['log'])) {
             $rule['log'] = !empty($data['log']) ? '1' : '0';
@@ -1123,6 +1129,28 @@ class DurgFwApiService
             'data' => $res,
             'result' => $res['result'] ?? 'deleted',
         ];
+    }
+
+    /** 3.3: only the switch changes; every other setting of the rule stays as it is on the unit */
+    public function switchFirewallRule(string $uuid, bool $on): void
+    {
+        $this->checkDurgFwResult($this->post("/api/firewall/filter/toggleRule/{$uuid}/" . ($on ? '1' : '0')), 'Failed to switch the rule');
+        $this->applyFirewallRules();
+    }
+
+    /** 3.3: two rules of the same kind change places */
+    public function swapFirewallRules(array $a, array $b): void
+    {
+        if (($a['prio_group'] ?? '') !== ($b['prio_group'] ?? '')) {
+            throw new \RuntimeException('floating, group and interface rules are applied in this order and cannot change places');
+        }
+        if ((string) $a['sequence'] === '' || (string) $a['sequence'] === (string) $b['sequence']) {
+            throw new \RuntimeException('both rules have the same number; sort them on the firewall once');
+        }
+        foreach ([[$a['id'], $b['sequence']], [$b['id'], $a['sequence']]] as [$uuid, $n]) {
+            $this->checkDurgFwResult($this->post("/api/firewall/filter/setRule/{$uuid}", ['rule' => ['sequence' => (string) $n]]), 'Failed to move the rule');
+        }
+        $this->applyFirewallRules();
     }
 
     public function applyFirewallRules(): array

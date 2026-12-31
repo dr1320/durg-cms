@@ -160,7 +160,7 @@ class ConfigNormalizer
         $seen = [];
         foreach ($kids as $k) {
             $n = $k->nodeName;
-            if ($item !== null && $field === '' && in_array($n, ['created', 'updated'], true)) {
+            if ($item !== null && $field === '' && in_array($n, ['created', 'updated', 'audit'], true)) {
                 continue;   // who saved the entry and when
             }
             $sub = $path.'/'.$n;

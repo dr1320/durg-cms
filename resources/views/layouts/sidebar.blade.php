@@ -169,6 +169,15 @@
                 <span :class="collapsed ? 'md:hidden' : 'block'" class="transition-opacity duration-300">{{ __('Reports') }}</span>
             </a>
 
+            {{-- DURG-CMS 3.3: change plans --}}
+            <a href="{{ route('changes.index') }}"
+                class="group flex items-center px-2 py-2 text-base font-medium rounded-md sidebar-nav-item {{ request()->routeIs('changes.*') ? 'active' : '' }}">
+                <svg class="mr-3 h-6 w-6 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span :class="collapsed ? 'md:hidden' : 'block'" class="transition-opacity duration-300">{{ __('Changes') }}</span>
+            </a>
+
             {{-- DURG-CMS 3.3: maintenance windows --}}
             @if(Auth::user()->isAdmin())
                 <a href="{{ route('maintenance.index') }}"
