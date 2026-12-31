@@ -57,6 +57,7 @@ Schedule::command('durg:alert-mail --digest')->dailyAt('08:00')->withoutOverlapp
 Schedule::command('durg:ip-blocks')->everyMinute()->withoutOverlapping(5)->onOneServer();
 
 // DURG-CMS 3.3: old unencrypted copies and files of deleted firewalls (also at every container start)
+Schedule::command('durg:exposure')->dailyAt('02:40')->withoutOverlapping()->onOneServer();
 Schedule::command('durg:config-history')->dailyAt('01:40')->withoutOverlapping()->onOneServer();
 
 Schedule::command('firewalls:backup-stale-configs')

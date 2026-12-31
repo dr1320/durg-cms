@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** DURG-CMS 3.2: one push of one update pack to one unit, and how far it got. */
 class UpdatePackPush extends Model
@@ -24,7 +25,8 @@ class UpdatePackPush extends Model
         'finished_at' => 'datetime',
     ];
 
-    public function pack()
+    /** @return BelongsTo<UpdatePack, $this> */
+    public function pack(): BelongsTo
     {
         return $this->belongsTo(UpdatePack::class, 'update_pack_id');
     }

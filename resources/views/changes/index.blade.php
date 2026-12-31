@@ -5,7 +5,7 @@
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-5 text-gray-900 dark:text-gray-100">
             @if ($overrides->isNotEmpty())
                 <div class="{{ $card }}">
-                    <h3 class="text-lg font-semibold mb-2">{{ __('Emergency overrides to review') }}</h3>
+                    <h3 class="text-lg font-semibold mb-2">{{ __('Emergency actions to review') }}</h3>
                     @foreach ($overrides as $o)
                         <div class="flex flex-wrap items-center justify-between gap-3 py-2 text-sm border-t border-gray-100 dark:border-gray-700">
                             <span>{{ $o->created_at->toDateTimeString() }} &middot; {{ $o->decidedBy?->name ?? '-' }} &middot; {{ $o->subject_type }} {{ $o->subject_id }}: {{ $o->reason }}</span>

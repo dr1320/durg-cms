@@ -331,6 +331,7 @@ class UpdatePackTest extends TestCase
             ->assertRedirect(route('updates.index', 'signatures'));
         $this->assertSame(1, UpdatePackPush::count(), 'company B: the monitor-tier unit is skipped');
 
+        $fa->forceFill(['is_lab' => true])->save();      // 3.3: other units get firmware through a campaign
         $this->actingAs($admin)->post(route('updates.push', ['firmware', $fwp]), ['scope' => 'units', 'units' => [0, $fa->id], 'reboot' => 1]);
         $p = UpdatePackPush::where('firewall_id', $fa->id)->sole();
         $this->assertTrue($p->reboot);

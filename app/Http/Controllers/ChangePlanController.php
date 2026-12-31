@@ -25,7 +25,7 @@ class ChangePlanController extends Controller
 
         return view('changes.index', [
             'plans' => ChangePlan::visibleTo($user)->with(['createdBy', 'targets.firewall'])->orderByDesc('id')->paginate(30),
-            'overrides' => $user->isGlobalAdmin() ? Approval::with('decidedBy')->where('decision', 'override')->whereNull('reviewed_at')->orderByDesc('id')->get() : collect(),
+            'overrides' => $user->isGlobalAdmin() ? Approval::with('decidedBy')->whereIn('decision', ['override', 'emergency'])->whereNull('reviewed_at')->orderByDesc('id')->get() : collect(),
         ]);
     }
 
@@ -101,10 +101,10 @@ class ChangePlanController extends Controller
     /** an emergency override is looked at afterwards, by somebody else when there is somebody else */
     public function review(Request $request, int $approval)
     {
-        $a = Approval::where('decision', 'override')->whereNull('reviewed_at')->findOrFail($approval);
+        $a = Approval::whereIn('decision', ['override', 'emergency'])->whereNull('reviewed_at')->findOrFail($approval);
         $own = $a->decided_by === $request->user()->id;
         if ($own && User::where('role', 'admin')->whereNull('company_id')->whereKeyNot($a->decided_by)->exists()) {
-            return back()->with('error', 'Another global administrator has to review this override.');
+            return back()->with('error', 'Another global administrator has to review this.');
         }
         $a->update(['reviewed_by' => $request->user()->id, 'reviewed_at' => now()]);
         DurgAudit::log('approval-override-reviewed', ['type' => $a->subject_type, 'id' => $a->subject_id, 'own' => $own]);

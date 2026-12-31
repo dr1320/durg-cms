@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\UpdatePackPush;
 use App\Services\FirewallApiFactory;
+use App\Services\UpdateCampaigns;
 use App\Support\DurgAudit;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -75,6 +76,10 @@ class PushUpdatePackJob implements ShouldQueue
         $pack = $push->pack;
         if (!$fw || !$pack) {
             $this->failed2($push, 'The unit or the pack no longer exists.');
+            return;
+        }
+        if ($push->state === 'queued' && ($why = UpdateCampaigns::hold($push))) {
+            $this->failed2($push, $why);
             return;
         }
         // rc12: HA pair order - the primary waits until its secondary runs the update and is a healthy standby again
@@ -217,6 +222,7 @@ class PushUpdatePackJob implements ShouldQueue
     private function failed2(UpdatePackPush $push, string $msg): void
     {
         $push->update(['state' => 'failed', 'finished_at' => now(), 'message' => mb_substr($msg, 0, 2000)]);
+        UpdateCampaigns::failed($push, $msg);
         DurgAudit::log('updatepack.failed', ['kind' => $push->pack?->kind, 'pack' => $push->update_pack_id,
             'firewall' => $push->firewall?->name, 'error' => mb_substr($msg, 0, 200)]);
     }

@@ -83,8 +83,9 @@ class PullFirewallConfigBackupJob implements ShouldQueue
 
         try {
             app(ConfigDriftDetector::class)->check($firewall);
+            app(\App\Services\ExposureService::class)->score($firewall);
         } catch (\Throwable $e) {
-            Log::warning("Firewall [{$this->firewallId}] drift check failed: " . $e->getMessage());
+            Log::warning("Firewall [{$this->firewallId}] drift check or exposure score failed: " . $e->getMessage());
         }
     }
 }

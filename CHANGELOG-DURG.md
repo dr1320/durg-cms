@@ -32,6 +32,20 @@
   moved; this shows once as a difference from the approved baseline.
 - `sites/durg-cms-privileges.csv`: `api-durgcms-safeapply` and `api-durgcms-block` (manage tier, 62 rows; the same file is in
   DURG-FW). Units of build 144 give them to the `durg-cms` group themselves.
+- **Update campaigns** for firmware (Updates: Update campaigns): canary, pilot, production. A person starts each ring, which
+  is possible only when every firewall of the rings before is installed, online, reports again, has a healthy HA state and
+  no new critical alert. A failure stops the campaign, also for units of the same ring that have not started. A second
+  administrator approves each ring (a ring of lab units needs none); production can be limited to maintenance windows.
+- The firmware page pushes directly only to lab units. Signature packs work as before.
+- An HA partner is not updated while the other member is being updated by another push.
+- **Exposure** (sidebar): a score from 0 to 100 for each firewall, from its stored configuration only. Every point has a reason
+  and a remedy, and the version of the rules is shown. Made with every backup and every night.
+- **Known vulnerabilities** of the installed packages, from a signed offline pack: FreeBSD VuXML, CISA KEV and EPSS. Make it with
+  `scripts/durg-intelpack.sh`, install the public key once with `durgctl intel-key`, import with `durgctl intel-import`. An unsigned,
+  altered or older pack is refused; one older than `DURG_INTEL_STALE_DAYS` (30) is marked as old. KEV and EPSS order the
+  list and do not change the score. The FreeBSD base system is not covered.
+- **Block an address for a group or the fleet** (Exposure: Block an address): typed number of firewalls, reason and end time. It
+  acts at once and is listed under Changes until somebody has reviewed it.
 - The expected VPN connections of a unit are found again after its update to build 144, which names peers by their key.
 - **Two-person approval** for plans that change several firewalls or may affect the management connection. The approval
   belongs to exactly one content, expires with the plan (24 hours) and works once; nobody approves their own plan. A

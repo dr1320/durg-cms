@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\PushUpdatePackJob;
 use App\Models\Firewall;
 use App\Models\FirewallSummary;
 use App\Models\SystemSetting;
 use App\Models\UpdatePack;
 use App\Models\UpdatePackPush;
+use App\Services\UpdatePusher;
 use App\Support\DurgAudit;
 use Illuminate\Http\Request;
 
@@ -76,37 +76,13 @@ class UpdatePackController extends Controller
         } elseif ($v['scope'] === 'units') {
             $q->whereIn('id', $v['units'] ?? []);
         }
-        $queued = 0;
-        $skipped = [];
-        $created = [];
-        foreach ($q->get() as $fw) {
-            if ($fw->isMonitorTier()) {
-                $skipped[] = $fw->name . ' (' . __('monitor tier') . ')';
-                continue;
-            }
-            if (UpdatePackPush::active()->where('firewall_id', $fw->id)->exists()) {
-                $skipped[] = $fw->name . ' (' . __('an update is still running') . ')';
-                continue;
-            }
-            $push = UpdatePackPush::create(['update_pack_id' => $pack->id, 'firewall_id' => $fw->id, 'created_by' => $request->user()->id,
-                'state' => 'queued', 'reboot' => $kind === 'firmware' && !empty($v['reboot']), 'force' => $kind === 'firmware' && !empty($v['force'])]);
-            $created[$fw->id] = [$push, $fw];
-            $queued++;
+        $units = $q->get();
+        // 3.3: firmware needs a second person and rings; only lab units are updated directly
+        if ($kind === 'firmware' && $units->contains(fn ($fw) => !$fw->is_lab && !$fw->isMonitorTier())) {
+            return back()->withErrors(['pack' => __('Firmware is pushed directly only to lab units. Make an update campaign for the others.')]);
         }
-        // rc12: a firmware update with reboot of both units of an HA pair runs in order - the secondary first; the
-        // primary starts when the secondary runs the update and is a healthy standby again (PushUpdatePackJob)
-        $paired = 0;
-        foreach ($created as [$push, $fw]) {
-            if ($kind === 'firmware' && $push->reboot && $fw->ha_role === 'primary' && $fw->ha_peer_id && isset($created[$fw->ha_peer_id])) {
-                $sec = $created[$fw->ha_peer_id][1];
-                $push->update(['wait_for_push_id' => $created[$fw->ha_peer_id][0]->id,
-                    'message' => "Waits for the secondary {$sec->name} (HA pair order)."]);
-                $paired++;
-            }
-        }
-        foreach ($created as [$push]) {
-            PushUpdatePackJob::dispatch($push->id);
-        }
+        ['queued' => $queued, 'skipped' => $skipped, 'paired' => $paired] = app(UpdatePusher::class)
+            ->push($pack, $units, $request->user()->id, !empty($v['reboot']), !empty($v['force']));
         DurgAudit::log('updatepack.push', ['kind' => $kind, 'pack' => $pack->id, 'name' => $pack->name, 'scope' => $v['scope'],
             'queued' => $queued, 'skipped' => count($skipped), 'reboot' => !empty($v['reboot']), 'force' => !empty($v['force']), 'ha_pairs_ordered' => $paired]);
 
@@ -122,6 +98,9 @@ class UpdatePackController extends Controller
         abort_unless($pack->kind === $kind, 404);
         if ($pack->pushes()->active()->exists()) {
             return back()->withErrors(['pack' => __('The pack is being pushed; delete it when the updates are done.')]);
+        }
+        if (\App\Models\UpdateCampaign::where('update_pack_id', $pack->id)->whereIn('status', ['open', 'stopped'])->exists()) {
+            return back()->withErrors(['pack' => __('An update campaign uses this pack; cancel the campaign first.')]);
         }
         @unlink($pack->path());
         DurgAudit::log('updatepack.delete', ['kind' => $kind, 'pack' => $pack->id, 'name' => $pack->name, 'sha256' => $pack->sha256]);

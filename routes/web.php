@@ -121,6 +121,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // DURG-CMS 2.9.0: acknowledge a dashboard alert (not for read-only users; tenant checked in the controller)
     Route::post('/alerts/{alert}/acknowledge', [App\Http\Controllers\FirewallAlertController::class, 'acknowledge'])
         ->middleware(['deny.readonly', 'throttle:60,1'])->name('alerts.acknowledge');
+    // DURG-CMS 3.3: exposure score, known vulnerabilities, blocks for a group or the fleet (administrators; tenant checked in the controller)
+    Route::prefix('exposure')->name('exposure.')->middleware(App\Http\Middleware\CheckRole::class . ':admin')->controller(App\Http\Controllers\ExposureController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{firewall}', 'show')->whereNumber('firewall')->name('show');
+        Route::get('/blocks', 'blocks')->name('blocks');
+        Route::post('/blocks', 'block')->middleware('throttle:20,1')->name('blocks.store');
+        Route::post('/blocks/{block}/remove', 'unblock')->whereNumber('block')->name('blocks.remove');
+    });
     // DURG-CMS 3.3: change plans (tenant checked in the controller)
     Route::prefix('changes')->name('changes.')->group(function () {
         Route::get('/', [App\Http\Controllers\ChangePlanController::class, 'index'])->name('index');
@@ -159,6 +167,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('kind', ['signatures', 'firmware'])->middleware('throttle:10,1')->name('updates.push');
         Route::delete('/updates/{kind}/{pack}', [App\Http\Controllers\UpdatePackController::class, 'destroy'])
             ->whereIn('kind', ['signatures', 'firmware'])->name('updates.destroy');
+        // DURG-CMS 3.3: firmware updates in rings
+        Route::prefix('update-campaigns')->name('campaigns.')->controller(App\Http\Controllers\UpdateCampaignController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{campaign}', 'show')->name('show');
+            Route::post('/{campaign}/decide', 'decide')->name('decide');
+            Route::post('/{campaign}/start', 'start')->name('start');
+            Route::post('/{campaign}/cancel', 'cancel')->name('cancel');
+        });
     });
     Route::get('/firewall/{firewall}/check-status', [App\Http\Controllers\DashboardController::class, 'checkStatus'])
         ->middleware(App\Http\Middleware\EnsureTenantScope::class)
