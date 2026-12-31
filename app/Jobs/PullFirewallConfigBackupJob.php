@@ -46,8 +46,8 @@ class PullFirewallConfigBackupJob implements ShouldQueue
             $res = $api->downloadBackup();
             $content = is_array($res) ? ($res['data'] ?? '') : (string) $res;
 
-            // DURG-FW 26.7.4_114+ (complete rename) writes <durgfw>; DURG-FW builds before 114 write <opnsense>
-            if (empty($content) || !preg_match('/<(durgfw|opnsense)>/', $content)) {
+            // every supported DURG-FW build writes the configuration root <durgfw>
+            if (empty($content) || !preg_match('/<durgfw>/', $content)) {
                 $backupRecord->update(['status' => 'failed', 'error_message' => 'Firewall API backup download failed or returned invalid XML (no DURG-FW configuration root).']);
                 return;
             }

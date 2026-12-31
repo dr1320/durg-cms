@@ -1,7 +1,7 @@
 # DURG-CMS Developer Manual
 
 **Version:** 3.2.0-rc13
-**Stack:** Laravel 12 · PHP 8.2+ (tested on 8.4) · MySQL 8.4 · Redis 7 · Vite 7 · Tailwind CSS · Alpine.js
+**Stack:** Laravel 12 · PHP 8.4.1+ (the container image ships 8.5) · MySQL 8.4 · Redis 7 · Vite 7 · Tailwind CSS · Alpine.js
 
 This manual covers the architecture, repository layout, local development workflow, security hardening layer, testing suite, offline bundle build process, and automated CI/release pipelines for DURG-CMS.
 
@@ -75,7 +75,7 @@ DURG-CMS is derived from AdmixCentral and maintained as a DURG-FW-focused fork (
 ## 3. Local Development Setup
 
 ### Prerequisites
-- PHP `^8.2` (PHP `8.4` recommended) with extensions: `mbstring`, `xml`, `ctype`, `iconv`, `intl`, `pdo_sqlite`, `sqlite3`, `curl`, `zip`, `bcmath`, `gd`, `openssl`, `sodium`, `fileinfo`
+- PHP `^8.4.1` (`8.5` recommended, as in the container image) with extensions: `mbstring`, `xml`, `ctype`, `iconv`, `intl`, `pdo_sqlite`, `sqlite3`, `curl`, `zip`, `bcmath`, `gd`, `openssl`, `sodium`, `fileinfo`
 - Composer v2
 - Node.js 22+ and npm
 - Docker Engine (optional, recommended for isolated testing)
@@ -182,7 +182,7 @@ DURG_BUNDLE_SIGN_KEY=/secure/bundle.key bash build.sh 3.2.0-rc13
 ## 9. CI/CD & Automated Releases
 
 ### Continuous Integration (`.github/workflows/ci.yml`)
-Triggered on pushes and pull requests to `main` (matrix: **PHP 8.3 & 8.4**):
+Triggered on pushes and pull requests to `main` (matrix: **PHP 8.4 & 8.5**):
 1. `composer validate --strict` & `composer install`
 2. Node.js 22 `npm ci && npm run build`
 3. `php -l` syntax checks

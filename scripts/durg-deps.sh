@@ -12,8 +12,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 UPSTREAM_SHA=71d633ed2236f04767dda3faad27fd9996091b40e9c4c7c09a2a8c0732d99c8b
 KIT=deps/composer.lock
-[ -f "$KIT" ] || { echo "  FAIL  $KIT missing"; exit 1; }
-cur="$(sha256sum composer.lock | cut -d' ' -f1)"; want="$(sha256sum "$KIT" | cut -d' ' -f1)"
+cur="$(sha256sum composer.lock | cut -d' ' -f1)"
+if [ ! -f "$KIT" ]; then
+  # a checkout of the DURG-CMS repository: its own composer.lock is the maintained one (there is no deps/ directory)
+  [ "$cur" = "$UPSTREAM_SHA" ] && { echo "  FAIL  $KIT missing and composer.lock is the unpatched upstream one"; exit 1; }
+  echo "  done  composer.lock: maintained in this repository"; exit 0
+fi
+want="$(sha256sum "$KIT" | cut -d' ' -f1)"
 if [ "$cur" = "$want" ]; then echo "  done  composer.lock: DURG-CMS security update"; exit 0; fi
 if [ "$cur" != "$UPSTREAM_SHA" ]; then
   echo "  WARN  composer.lock differs from AdmixCentral c934fb3: kit update not applied."

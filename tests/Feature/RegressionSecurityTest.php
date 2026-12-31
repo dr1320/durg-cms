@@ -171,22 +171,22 @@ class RegressionSecurityTest extends TestCase
     }
 
     /**
-     * B01: OPNsense backup accepts string XML return and marks completed.
+     * B01: a configuration with the root <opnsense> is not a supported DURG-FW unit and is refused.
      */
-    public function test_opnsense_backup_accepts_valid_xml_string(): void
+    public function test_backup_with_opnsense_root_is_refused(): void
     {
         [$u, $f] = $this->fixture();
         $f->update(['os_type' => 'opnsense', 'api_key' => 'test-key', 'api_secret' => 'test-secret']);
         Http::fake(['*' => Http::response('<opnsense><system/></opnsense>', 200)]);
 
         (new \App\Jobs\PullFirewallConfigBackupJob($f->id))->handle();
-        $this->assertEquals('success', $f->configBackup()->first()->status);
+        $this->assertEquals('failed', $f->configBackup()->first()->status);
     }
 
     /**
-     * B01b: a renamed DURG-FW unit (configuration root <durgfw>) is accepted too.
+     * B01b: a DURG-FW configuration (root <durgfw>) is accepted.
      */
-    public function test_durgfw_backup_accepts_renamed_root(): void
+    public function test_durgfw_backup_accepts_valid_xml_string(): void
     {
         [$u, $f] = $this->fixture();
         $f->update(['os_type' => 'opnsense', 'api_key' => 'test-key', 'api_secret' => 'test-secret']);
@@ -323,11 +323,11 @@ class RegressionSecurityTest extends TestCase
     /**
      * F05: Read-only user cannot download live firewall configurations.
      */
-    public function test_readonly_cannot_download_live_opnsense_configuration(): void
+    public function test_readonly_cannot_download_live_configuration(): void
     {
         [$u, $f] = $this->fixture();
         $f->update(['os_type' => 'opnsense', 'api_key' => 'test-key', 'api_secret' => 'test-secret']);
-        Http::fake(['*' => Http::response('<opnsense><secret>test-only</secret></opnsense>', 200)]);
+        Http::fake(['*' => Http::response('<durgfw><secret>test-only</secret></durgfw>', 200)]);
 
         $this->actingAs($u)->get('/firewall/fw-test/diagnostics/backup/download')->assertStatus(403);
     }

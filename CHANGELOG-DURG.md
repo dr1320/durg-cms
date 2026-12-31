@@ -2,6 +2,14 @@
 
 ## 3.2.0 — unreleased — block from an alert, fleet update channel, EAL4 clean-up
 
+- after rc13: **CI and release clean-up**.
+  - PHP 8.4.1 is the minimum, as `composer.lock` already required; CI runs on 8.4 and 8.5, releases are built on 8.5
+    (the PHP of the container image). CI's former PHP 8.3 job could not install the locked packages.
+  - Frontend build packages with published advisories updated (vite, axios, follow-redirects, postcss-selector-parser,
+    source-map-js, shell-quote with concurrently).
+  - A configuration backup must have the root `<durgfw>`; `<opnsense>` (builds before 26.7.4_114) is refused.
+  - `sites/sites.csv.example` added and shipped in the bundle; `make-offline-source.sh` no longer asks for files
+    retired in 2.7.0; local site files are git-ignored.
 - rc13: **PHP dependency security update** (13 December 2026). `composer audit --no-dev --locked` on rc12 found 33
   published advisories in 7 packages (8 high), all reported after the 3.1.0 audit. Updated within their major versions
   (`composer.lock` and `deps/composer.lock`): laravel/framework 12.73.0 -> 12.77.0, spomky-labs/pki-framework
@@ -9,6 +17,11 @@
   2.10.7 -> 2.10.12, nesbot/carbon 3.15.1 -> 3.15.2, web-auth/webauthn-lib 5.3.17 -> 5.3.19; 36 packages in all
   (mostly Symfony patch releases), one new dependency (spomky-labs/aes-key-wrap). `composer audit`: no advisories.
   No code change. README and SECURITY-DURG.md describe the rc11/rc12 features and security changes.
+- after rc13: **Security updates** (31 December 2026): 48 PHP packages in `composer.lock`, among them Laravel 12.78.0, Symfony
+  7.4.28 / 8.1.16 / 8.2.3, Guzzle 7.19.2 and phpseclib 3.0.60, because `composer audit` reported 72 advisories.
+- after rc13: `build-offline-bundle.sh` and `make-offline-source.sh` build from this repository and its lock files. An offline
+  store made before this update holds the old packages: make a new one, or build on a connected machine without a store.
+- after rc13: GitHub checks both lock files for advisories on every change and every week, and proposes updates (Dependabot).
 - after rc13: **Switching an outbound or 1:1 NAT rule on or off emptied its other settings** (addresses, description) on the
   unit. Only the switch is sent now, for port forwards too, and a refused switch is reported as an error. Check the rules
   that were switched from DURG-CMS before this update.

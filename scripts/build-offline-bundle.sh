@@ -59,7 +59,29 @@ if [ -n "${DURG_OFFLINE_STORE:-}" ]; then
       -t "${img}:${VERSION}" .
   done
 else
-  DOCKER_DEFAULT_PLATFORM="linux/${ARCH}" docker compose --env-file "$BUILD_ENV" build --pull app web
+  # connected machine without a store: the same packages and base images as scripts/make-offline-source.sh, then the
+  # same Dockerfile. The packages come from composer.lock and package-lock.json only.
+  P="linux/${ARCH}"; NODE_IMAGE="${NODE_IMAGE:-node:22-alpine}"; NGINX_IMAGE="${NGINX_IMAGE:-nginx:1.27-alpine}"; PHP_SERIES="${PHP_SERIES:-8.5}"
+  DEPS="$(mktemp -d)"; trap 'rm -f "$BUILD_ENV"; rm -rf "$DEPS"' EXIT
+  docker run --rm -v "$PWD:/app:ro" composer:2 sh -c '
+    mkdir /tmp/w && cd /tmp/w && cp /app/composer.json /app/composer.lock . &&
+    composer install --no-dev --no-scripts --no-autoloader --prefer-dist --ignore-platform-reqs --no-interaction --quiet &&
+    { composer audit --no-dev --locked --format=plain > AUDIT-php.txt 2>&1 || true; } && tar -cf - vendor AUDIT-php.txt' | tar -xf - -C "$DEPS"
+  docker run --rm --platform "$P" -v "$PWD:/app:ro" "$NODE_IMAGE" sh -c '
+    mkdir -p /tmp/w/browser && cd /tmp/w && cp /app/package.json /app/package-lock.json /app/.npmrc . &&
+    npm ci --no-audit --no-fund --loglevel=error >&2 && { npm audit --omit=dev > AUDIT-npm.txt 2>&1 || true; } &&
+    (cd browser && npm pack --silent sweetalert2@11 >/dev/null) && tar -cf - node_modules browser AUDIT-npm.txt' | tar -xf - -C "$DEPS"
+  [ -d "$DEPS/vendor" ] && [ -d "$DEPS/node_modules" ] || { echo "ERROR: the PHP or npm packages could not be collected"; exit 1; }
+  head -3 "$DEPS/AUDIT-php.txt"; tail -1 "$DEPS/AUDIT-npm.txt"
+  docker build --pull --platform "$P" -f docker/Dockerfile.phpbase --build-arg PHP_VERSION="$PHP_SERIES" -t "durg.local/php-base:${PHP_SERIES}" .
+  for i in "$NODE_IMAGE" "$NGINX_IMAGE"; do docker pull --platform "$P" "$i"; docker tag "$i" "durg.local/$i"; done
+  for t in app web; do
+    img="durg-cms"; [ "$t" = web ] && img="durg-cms-web"
+    docker build --network none --pull=false --platform "$P" --build-context deps="$DEPS" -f docker/Dockerfile.offline --target "$t" \
+      --build-arg VITE_APP_NAME="DURG-CMS" --build-arg VITE_REVERB_APP_KEY="$REVERB_APP_KEY" \
+      --build-arg DURG_PHP_BASE="durg.local/php-base:${PHP_SERIES}" --build-arg DURG_NODE="durg.local/$NODE_IMAGE" --build-arg DURG_NGINX="durg.local/$NGINX_IMAGE" \
+      -t "${img}:${VERSION}" .
+  done
 fi
 
 echo "== 3/6 Third-party images ($( [ -n "${DURG_OFFLINE_STORE:-}" ] && echo "from the offline store" || echo pull))"
@@ -92,7 +114,7 @@ cp scripts/durg-secctl.sh scripts/security-env.sh "$OUT/"
 [ -f SECURITY-DURG.md ] && cp SECURITY-DURG.md "$OUT/"
 cp NOTICE "$OUT/"; [ -f LICENSE ] && cp LICENSE "$OUT/"
 mkdir -p "$OUT/sites" "$OUT/branding"
-cp sites/site-check.sh sites/enroll-keygen.sh sites/privilege-probes.txt \
+cp sites/site-check.sh sites/enroll-keygen.sh sites/sites.csv.example sites/privilege-probes.txt \
    sites/durg-cms-privileges.csv sites/durg-cms-privileges.md sites/README.md "$OUT/sites/"
 cp branding/*.svg branding/BRAND.md "$OUT/branding/"
 # Target .env template = Docker template + any extra upstream keys

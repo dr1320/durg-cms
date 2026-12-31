@@ -48,10 +48,10 @@ jobs:
           echo "prerelease=${IS_PRE}" >> "$GITHUB_OUTPUT"
           echo "Building release ${TAG} (prerelease=${IS_PRE})"
 
-      - name: Setup PHP 8.4
+      - name: Setup PHP 8.5
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           extensions: mbstring, xml, ctype, iconv, intl, pdo_sqlite, sqlite3, curl, zip, bcmath, gd, openssl, sodium, fileinfo
           coverage: none
           tools: composer:v2

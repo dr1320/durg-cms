@@ -32,3 +32,16 @@ minisign.key
 
 __pycache__/
 *.py[cod]
+
+# local site files: addresses, pins and keys of real units
+/sites/sites.csv
+/sites/pins.csv
+/sites/tiers.csv
+/sites/wg-keys.csv
+/sites/baseline.txt
+/sites/fleet-ca.pem
+/sites/keys/
+/sites/certs/
+/sites/reports/
+/sites/enroll/
+/sites/enroll.*/
