@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\IpUtils;
  * The block lives in the unit's configuration, so it survives a reboot; DURG-CMS takes the address out
  * of the alias when the block expires (durg:ip-blocks, every minute) or when an operator removes it.
  *
+ * 3.3: a unit of build 144 or later keeps the blocks itself (api/durgcms/block, no configuration change) and ends them
+ * without DURG-CMS; move() takes the alias and the rule of older builds away once.
+ *
  * Only addresses the alert names can be blocked (the IDS source, failed-login sources). DURG-CMS never
  * blocks its own address, the unit's management address, DURG_NEVER_BLOCK, or a non-unicast address.
  */
@@ -107,7 +110,11 @@ class DurgIpBlocker
             throw new \RuntimeException('Too many active blocks on this unit; remove some first.');
         }
 
-        $this->syncUnit($fw, extra: $ip);
+        if ($fw->offers('block')) {
+            $this->onUnit($fw, 'add', ['address' => $ip, 'seconds' => $hours * 3600]);
+        } else {
+            $this->syncUnit($fw, extra: $ip);
+        }
 
         $data = ['alert_id' => $alert->id, 'hours' => $hours, 'comment' => $comment, 'created_by' => $user->id,
             'expires_at' => now()->addHours($hours), 'last_error' => null];
@@ -129,7 +136,12 @@ class DurgIpBlocker
         $fw = $block->firewall;
         try {
             if ($fw && !$fw->isMonitorTier()) {
-                $this->syncUnit($fw, without: $block->id);
+                if ($fw->blocks_on_unit || $fw->offers('block')) {
+                    // an expired block has already ended there
+                    $reason === 'expired' || $this->onUnit($fw, 'remove', ['address' => $block->ip]);
+                } else {
+                    $this->syncUnit($fw, without: $block->id);
+                }
             }
         } catch (\Throwable $e) {
             $block->update(['last_error' => mb_substr($e->getMessage(), 0, 500)]);
@@ -138,6 +150,45 @@ class DurgIpBlocker
         }
         $block->update(['removed_at' => now(), 'removed_by' => $user?->id, 'removed_reason' => $reason, 'last_error' => null]);
         DurgAudit::log($reason === 'expired' ? 'ip.unblock.expired' : 'ip.unblock', ['firewall' => $fw?->name, 'ip' => $block->ip]);
+    }
+
+    private function onUnit(Firewall $fw, string $action, array $data): void
+    {
+        $res = ($this->api)($fw)->post("/api/durgcms/block/{$action}", $data);
+        if (($res['status'] ?? '') !== 'ok') {
+            throw new \RuntimeException('The unit refused the block: ' . mb_substr((string) ($res['message'] ?? 'no reason given'), 0, 200));
+        }
+    }
+
+    /** once per unit after its update to build 144: the active blocks go to the unit, then the old rule and alias go away */
+    public function move(Firewall $fw): bool
+    {
+        if ($fw->blocks_on_unit || $fw->isMonitorTier() || !$fw->offers('block')) {
+            return false;
+        }
+        foreach (FirewallIpBlock::active()->where('firewall_id', $fw->id)->where('expires_at', '>', now()->addMinutes(2))->get() as $b) {
+            $this->onUnit($fw, 'add', ['address' => $b->ip, 'seconds' => (int) now()->diffInSeconds($b->expires_at)]);
+        }
+        $api = ($this->api)($fw);
+        $gone = false;
+        foreach ($api->post('/api/firewall/filter/searchRule', ['searchPhrase' => self::ALIAS])['rows'] ?? [] as $row) {
+            if (($row['description'] ?? '') === self::RULE_DESCR) {
+                DurgFwApiService::assertSaved($api->post("/api/firewall/filter/delRule/{$row['uuid']}"), 'the old block rule was not deleted');
+                $gone = true;
+            }
+        }
+        foreach ($api->post('/api/firewall/alias/searchItem', ['searchPhrase' => self::ALIAS])['rows'] ?? [] as $row) {
+            if (($row['name'] ?? '') === self::ALIAS) {
+                DurgFwApiService::assertSaved($api->post("/api/firewall/alias/delItem/{$row['uuid']}"), 'the old block alias was not deleted');
+                $gone = true;
+            }
+        }
+        if ($gone) {
+            $api->post('/api/firewall/alias/reconfigure');      // reloads the rules too
+        }
+        $fw->update(['blocks_on_unit' => true]);
+        DurgAudit::log('ip.block.moved', ['firewall' => $fw->name]);
+        return true;
     }
 
     /** remove every expired block; a unit that cannot be reached is retried on the next run */

@@ -13,6 +13,13 @@ class DurgIpBlocks extends Command
 
     public function handle(DurgIpBlocker $blocker): int
     {
+        foreach (\App\Models\Firewall::with('securitySummary')->where('blocks_on_unit', false)->get() as $fw) {
+            try {
+                $blocker->move($fw);
+            } catch (\Throwable $e) {
+                $this->warn("{$fw->name}: blocks not moved to the unit yet (" . mb_substr($e->getMessage(), 0, 200) . ')');
+            }
+        }
         $r = $blocker->expire();
         if ($r['removed'] || $r['failed']) {
             $this->info("removed {$r['removed']}, failed {$r['failed']} (retried next run)");

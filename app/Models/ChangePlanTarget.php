@@ -9,9 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ChangePlanTarget extends Model
 {
     protected $fillable = ['change_plan_id', 'firewall_id', 'status', 'operations', 'changes', 'refusals', 'warnings', 'base_hash', 'message',
-        'snapshot_before', 'snapshot_after', 'rollback'];
+        'snapshot_before', 'snapshot_after', 'rollback', 'safe_id', 'safe_deadline', 'was_clean'];
 
-    protected $casts = ['operations' => 'encrypted:array', 'changes' => 'encrypted:array', 'refusals' => 'array', 'warnings' => 'array'];
+    protected $casts = ['operations' => 'encrypted:array', 'changes' => 'encrypted:array', 'refusals' => 'array', 'warnings' => 'array',
+        'safe_deadline' => 'datetime', 'was_clean' => 'boolean'];
 
     /** @return BelongsTo<ChangePlan, $this> */
     public function plan(): BelongsTo

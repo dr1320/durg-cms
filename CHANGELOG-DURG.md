@@ -23,8 +23,16 @@
 - **Change plans.** Adding, editing, moving, switching or deleting aliases, firewall rules and NAT rules, one by one or
   for many firewalls, no longer reaches the firewall at once. The change becomes a plan with the exact differences; "Push"
   takes a fresh backup, refuses when these settings changed in the meantime, sends only what differs, reloads the filter
-  once and reads the result back. When the firewall refuses an entry, the ones already sent are taken back. There is no
-  automatic rollback for a lost connection until the unit runs build 144.
+  once and reads the result back. When the firewall refuses an entry, the ones already sent are taken back.
+- **Safe apply** (units of DURG-FW build 144 or later): the unit saves its rules before a push and takes the change back by
+  itself when DURG-CMS cannot reach it and confirm within `DURG_SAFE_APPLY_SECONDS` (300). Older units have no automatic
+  rollback; the plan page says so.
+- **IP blocks on the unit** (build 144 or later): blocks no longer change the configuration and end on the unit itself, also
+  without DURG-CMS. The alias and rule `durg_cms_block` of older builds are removed once, after the active blocks have been
+  moved; this shows once as a difference from the approved baseline.
+- `sites/durg-cms-privileges.csv`: `api-durgcms-safeapply` and `api-durgcms-block` (manage tier, 62 rows; the same file is in
+  DURG-FW). Units of build 144 give them to the `durg-cms` group themselves.
+- The expected VPN connections of a unit are found again after its update to build 144, which names peers by their key.
 - **Two-person approval** for plans that change several firewalls or may affect the management connection. The approval
   belongs to exactly one content, expires with the plan (24 hours) and works once; nobody approves their own plan. A
   global administrator can override in an emergency with a written reason; overrides are logged and reviewed later.

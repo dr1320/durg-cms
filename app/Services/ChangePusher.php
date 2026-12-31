@@ -2,15 +2,22 @@
 
 namespace App\Services;
 
+use App\Jobs\CheckSafeApplyJob;
 use App\Models\ChangePlan;
 use App\Models\ChangePlanTarget;
 use App\Models\ConfigBaseline;
+use App\Models\ConfigSnapshot;
 use App\Support\DurgAudit;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
-/** DURG-CMS 3.3: sends one target of a plan: fresh backup, unchanged since the plan?, send, apply, read back */
+/**
+ * DURG-CMS 3.3: sends one target of a plan: fresh backup, unchanged since the plan?, send, apply, read back.
+ *
+ * A unit of build 144 or later saves its rules first (safe apply) and takes the change back by itself unless DURG-CMS
+ * reads the result over a new connection and confirms it.
+ */
 class ChangePusher
 {
     public function __construct(private ChangePlanner $planner, private CapabilityMatrix $matrix, private ConfigDriftDetector $drift) {}
@@ -41,15 +48,29 @@ class ChangePusher
 
                 return;
             }
-            $clean = $this->drift->check($fw)?->changes === 0;
+            $t->update(['was_clean' => $this->drift->check($fw)?->changes === 0]);
+            $this->begin($t);
             $this->send($t);
-            $this->readBack($t, $clean);
+            $this->readBack($t);
         } catch (\Throwable $e) {
             Log::warning("Plan target {$t->id} failed: ".$e->getMessage());
             $this->finish($t, 'failed', $e->getMessage());
         } finally {
             $lock->release();
         }
+    }
+
+    private function begin(ChangePlanTarget $t): void
+    {
+        if (! $t->firewall->offers('safeapply')) {
+            return;
+        }
+        $n = (int) config('durg-config.safe_seconds');
+        $res = $t->firewall->durgFwApi()->post('/api/durgcms/safeapply/begin', ['seconds' => $n]);
+        if (($res['status'] ?? '') !== 'ok' || ! preg_match('/\A[0-9a-f]{32}\z/', (string) ($res['id'] ?? ''))) {
+            throw new RuntimeException('The firewall did not start a safe apply, nothing was sent: '.mb_substr((string) ($res['message'] ?? 'no reason given'), 0, 200));
+        }
+        $t->update(['safe_id' => $res['id'], 'safe_deadline' => now()->addSeconds($n), 'rollback' => 'unit']);
     }
 
     private function send(ChangePlanTarget $t): void
@@ -68,6 +89,15 @@ class ChangePusher
             $this->reload($api, array_column($t->operations, 'kind'));
         } catch (\Throwable $e) {
             $why = $e->getMessage();
+            if ($t->safe_id) {
+                try {
+                    $res = $api->post('/api/durgcms/safeapply/cancel', ['id' => $t->safe_id]);
+                    $back = ($res['state'] ?? '') === 'rolled_back';
+                } catch (\Throwable) {
+                    $back = false;
+                }
+                throw new RuntimeException($why.($back ? ' The firewall took the change back.' : " The firewall takes the change back by itself until {$t->safe_deadline->toTimeString()}; check it then."), 0, $e);
+            }
             try {
                 $this->undo($api, $done);
                 if ($done) {
@@ -138,16 +168,79 @@ class ChangePusher
     }
 
     /** a new connection; the saved entries must be what was planned */
-    private function readBack(ChangePlanTarget $t, bool $clean): void
+    private function readBack(ChangePlanTarget $t): void
     {
         $fw = $t->firewall;
         try {
             $snap = $this->planner->fetch($fw, 'after-push');
+            if ($t->safe_id) {
+                $res = $fw->durgFwApi()->post('/api/durgcms/safeapply/confirm', ['id' => $t->safe_id]);
+                if (($res['status'] ?? '') !== 'ok') {
+                    // too late, or a confirmation whose answer was lost: the unit knows
+                    $this->outcome($t, $snap);
+
+                    return;
+                }
+            }
         } catch (\Throwable $e) {
+            if ($t->safe_id) {
+                $t->update(['message' => "Applied, but the firewall does not answer. It takes the change back at {$t->safe_deadline->toTimeString()} unless DURG-CMS reaches it before."]);
+                CheckSafeApplyJob::dispatch($t)->delay(now()->addSeconds(20));
+
+                return;
+            }
             $this->finish($t, 'check', 'Sent and applied, but the firewall does not answer any more: '.$e->getMessage().' Check it now.');
 
             return;
         }
+        $this->compare($t, $snap);
+    }
+
+    /** CheckSafeApplyJob: once more until the unit answers, at most ten minutes longer than its own limit */
+    public function checkAgain(ChangePlanTarget $t): void
+    {
+        $t->refresh();
+        if ($t->status !== 'pushing' || ! $t->safe_id) {
+            return;
+        }
+        if ($t->safe_deadline->isFuture()) {
+            $this->readBack($t);
+
+            return;
+        }
+        try {
+            $this->outcome($t, null);
+        } catch (\Throwable $e) {
+            if ($t->safe_deadline->copy()->addMinutes(10)->isFuture()) {
+                CheckSafeApplyJob::dispatch($t)->delay(now()->addSeconds(45));
+
+                return;
+            }
+            $this->finish($t, 'failed', 'The firewall still does not answer, although it should have taken the change back: '.$e->getMessage().' Check it now.');
+        }
+    }
+
+    /** what the unit itself says about the change */
+    private function outcome(ChangePlanTarget $t, ?ConfigSnapshot $snap): void
+    {
+        $res = $t->firewall->durgFwApi()->get('/api/durgcms/safeapply/status', ['id' => $t->safe_id]);
+        $state = $res['state'] ?? '';
+        if ($state === 'confirmed') {
+            $this->compare($t, $snap ?? $this->planner->fetch($t->firewall, 'after-push'));
+        } elseif ($state === 'rolled_back') {
+            $this->finish($t, 'rolled_back', 'The firewall took the change back: '.mb_substr((string) ($res['message'] ?? ''), 0, 300).'. The rules are those from before the push.');
+            $this->planner->fetch($t->firewall, 'after-push');
+            $this->drift->check($t->firewall);
+        } elseif ($state === 'pending') {
+            throw new RuntimeException('the change is still waiting');
+        } else {
+            $this->finish($t, 'check', 'The firewall does not know this change any more. Compare the versions.');
+        }
+    }
+
+    private function compare(ChangePlanTarget $t, ConfigSnapshot $snap): void
+    {
+        $fw = $t->firewall;
         $t->update(['snapshot_after' => $snap->id]);
         $items = $this->planner->items($snap)['items'];
         $bad = [];
@@ -181,7 +274,7 @@ class ChangePusher
             $this->finish($t, 'done', 'Applied and read back.');
         }
         // a unit that matched its baseline before the push: the planned state is the new baseline
-        if (! $bad && $clean) {
+        if (! $bad && $t->was_clean) {
             ConfigBaseline::create(['firewall_id' => $fw->id, 'config_snapshot_id' => $snap->id, 'approved_by' => $t->plan->pushed_by, 'note' => "Change plan {$t->change_plan_id}: ".mb_substr($t->plan->title, 0, 400)]);
         }
         $this->drift->check($fw);

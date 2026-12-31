@@ -20,6 +20,7 @@ class Firewall extends Model
         'api_token',
         'description',
         'is_dirty',
+        'blocks_on_unit',
         'netgate_id',
         'address',
         'latitude',
@@ -60,6 +61,7 @@ class Firewall extends Model
         'api_token' => 'encrypted',
         'ssh_password' => 'encrypted',
         'is_dirty' => 'boolean',
+        'blocks_on_unit' => 'boolean',
         'durg_api_user_expires' => 'date',
         'durg_enrolled_at' => 'datetime',
         'is_lab' => 'boolean',
@@ -166,6 +168,12 @@ class Firewall extends Model
     public function configDrift(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(ConfigDrift::class);
+    }
+
+    /** 3.3: a function the unit itself names in its last summary (DURG-FW kit 144+) */
+    public function offers(string $feature): bool
+    {
+        return $this->securitySummary?->source === 'summary' && in_array($feature, (array) ($this->securitySummary->data['features'] ?? []), true);
     }
 
     /**

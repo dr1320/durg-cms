@@ -54,6 +54,9 @@ class CapabilityMatrix
         if (($c['needs'] ?? null) === 'summary' && $fw->securitySummary?->source !== 'summary') {
             return ['state' => 'unavailable', 'reason' => DurgSecurityCollector::NEEDS];
         }
+        if (($f = $c['feature'] ?? null) && ! $fw->offers($f)) {
+            return ['state' => 'unavailable', 'reason' => 'needs DURG-FW build 144 or later'];
+        }
         $this->tested ??= TestedRelease::pluck('release')->all();
         if (! in_array($fw->platform_release, $this->tested, true)) {
             return ['state' => 'untested', 'reason' => "release {$fw->platform_release} is not on the list of tested releases"];
