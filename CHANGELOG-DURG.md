@@ -9,6 +9,9 @@
   2.10.7 -> 2.10.12, nesbot/carbon 3.15.1 -> 3.15.2, web-auth/webauthn-lib 5.3.17 -> 5.3.19; 36 packages in all
   (mostly Symfony patch releases), one new dependency (spomky-labs/aes-key-wrap). `composer audit`: no advisories.
   No code change. README and SECURITY-DURG.md describe the rc11/rc12 features and security changes.
+- after rc13: **Switching an outbound or 1:1 NAT rule on or off emptied its other settings** (addresses, description) on the
+  unit. Only the switch is sent now, for port forwards too, and a refused switch is reported as an error. Check the rules
+  that were switched from DURG-CMS before this update.
 - rc12: **HA pairs** (lab test of a DURG-FW 142 HA pair; owner decisions of 12 December 2026):
   - **Pair link**: Status > CARP links a firewall with its HA partner (primary / secondary, same group; audited
     "ha.pair"). The header of every page of a paired unit shows "HA primary|secondary · MASTER|BACKUP".
