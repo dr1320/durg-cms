@@ -1375,14 +1375,6 @@ class FirewallApiService
     }
 
     /**
-     * Create OpenVPN Server
-     */
-    public function createOpenVpnServer(array $data)
-    {
-        return $this->post('/vpn/openvpn/server', $data);
-    }
-
-    /**
      * Create OpenVPN Client
      */
     public function createOpenVpnClient(array $data)

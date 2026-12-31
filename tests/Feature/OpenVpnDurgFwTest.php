@@ -67,6 +67,7 @@ class OpenVpnDurgFwTest extends TestCase
                 'rowCount' => 2,
                 'total' => 2,
             ], 200),
+            '*api/core/service/stop/openvpn/*' => Http::response(['result' => 'ok'], 200),
             '*api/openvpn/instances/del/*' => Http::response([
                 'result' => 'deleted',
             ], 200),
