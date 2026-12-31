@@ -45,3 +45,6 @@ __pycache__/
 /sites/reports/
 /sites/enroll/
 /sites/enroll.*/
+
+# output of scripts/check.sh
+/check-report/

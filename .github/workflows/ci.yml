@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Build, Audit & Test (PHP ${{ matrix.php }})
+    name: Quality gate (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the secret scan reads the whole history
 
       - name: Setup PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@v2
@@ -41,49 +43,48 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Validate composer.json
-        run: composer validate --strict
+      # the same script as on a developer machine; exit code 2 (something NOT RUN) fails the job too
+      - name: Run all checks
+        run: bash scripts/check.sh --fetch-tools --report "check-report/PHP ${{ matrix.php }}"
 
-      - name: Cache Composer packages
-        uses: actions/cache@v4
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          path: vendor
-          key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-${{ runner.os }}-php${{ matrix.php }}-
+          name: check-php-${{ matrix.php }}
+          path: check-report/
+          retention-days: 30
 
-      - name: Install PHP dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+  audit-report:
+    name: Audit Report
+    needs: verify
+    if: always()   # also after a failed, skipped or cancelled gate: its checks are then listed as NOT RUN
+    runs-on: ubuntu-latest
 
-      - name: Install Node dependencies and build Vite assets
-        run: |
-          npm ci
-          npm run build
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
 
-      - name: Run PHP syntax check
-        run: |
-          find app config database routes security tests -type f -name '*.php' -print0 \
-            | xargs -0 -n1 php -l >/dev/null
-
-      - name: Prepare test environment
-        run: |
-          cp .env.example .env
-          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
-
-      - name: Run PHPUnit test suite
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ':memory:'
-        run: ./vendor/bin/phpunit
-
-      - name: Security audit (Composer)
+      - name: Collect the results
+        uses: actions/download-artifact@v4
         continue-on-error: true
-        run: composer audit --locked
+        with:
+          pattern: check-php-*
+          path: results
+          merge-multiple: true
 
-      - name: Shell script syntax check
+      - name: Write the audit report
         run: |
-          for f in offline/*.sh scripts/*.sh docker/entrypoint.sh docker/nginx/*.sh sites/*.sh; do
-            [ -f "$f" ] && bash -n "$f"
-          done
+          mkdir -p results
+          rc=0
+          php scripts/check-lib.php merge results results/audit-report.md "PHP 8.4" "PHP 8.5" || rc=$?
+          cat results/audit-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
 
-      - name: DURG security layer check
-        run: bash scripts/durg-security.sh --dry-run
+      - name: Keep the audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: results/audit-report.md
+          retention-days: 90

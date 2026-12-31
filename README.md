@@ -127,13 +127,15 @@ bash scripts/durg-security.sh --dry-run
 ```
 
 ### Continuous Integration (GitHub Actions)
-Every push and pull request targeting `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on **PHP 8.4 & 8.5**:
-1. `composer validate --strict` and dependency install
-2. Node.js 22 `npm ci && npm run build` (Vite production build)
-3. PHP syntax linting (`php -l`) across `app/`, `config/`, `database/`, `routes/`, `security/`, and `tests/`
-4. Full PHPUnit test suite (`php artisan test`)
-5. Composer dependency vulnerability scan (`composer audit --locked`)
-6. Shell script syntax checks (`bash -n`) and `scripts/durg-security.sh --dry-run`
+Every push and pull request targeting `main` runs [`scripts/check.sh`](scripts/check.sh) on **PHP 8.4 & 8.5** through
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml). The same script runs on any development machine:
+
+```bash
+bash scripts/check.sh --docker     # needs only Docker; the report is check-report/report.md
+```
+
+It covers tests, static analysis, code style, shell scripts, secrets, known vulnerabilities and licences. A check that
+did not run is reported as NOT RUN, never as passed. See the developer manual, section 9.
 
 ---
 

@@ -3601,10 +3601,107 @@ class DurgFwApiService
         return ['status' => 200, 'data' => $res['instance'] ?? []];
     }
 
+    /** a server instance to edit; without $uuid the unit's defaults and choices for a new one */
+    public function getOpenVpnServer(?string $uuid = null): array
+    {
+        // the unit creates an instance when "set" gets an unknown id, so the id is always checked first
+        if ($uuid !== null && !preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i', $uuid)) {
+            throw new \Exception('not a valid OpenVPN server id');
+        }
+        $data = $this->get('/api/openvpn/instances/get' . ($uuid !== null ? "/{$uuid}" : ''))['instance'] ?? [];
+        if (!is_array($data) || !$data) {
+            throw new \Exception('the firewall has no such OpenVPN server');
+        }
+        if ($uuid !== null && empty($data['role']['server']['selected'])) {
+            throw new \Exception('this OpenVPN instance is not a server');
+        }
+        return ['status' => 200, 'data' => $data];
+    }
+
+    /** @return array{uuid: string, changed: bool, applied: ?string} applied: null, or why the server was not started */
+    public function createOpenVpnServer(array $input): array
+    {
+        // an empty vpnid: the unit assigns the next free one
+        $data = \App\Support\OpenVpnServerForm::changes($this->getOpenVpnServer()['data'], $input) + ['role' => 'server', 'vpnid' => ''];
+        $res = $this->post('/api/openvpn/instances/add', ['instance' => $data]);
+        $this->requireOpenVpnResult($res, 'saved');
+        $uuid = (string) ($res['uuid'] ?? '');
+        $applied = !empty($input['enabled']) ? $this->restartOpenVpn($uuid) : null;
+        return ['uuid' => $uuid, 'changed' => true, 'applied' => $applied];
+    }
+
+    /**
+     * Sends only what differs from the unit's current settings, then restarts this one server (its users reconnect).
+     * Nothing is restarted when nothing changed, or only the description did.
+     *
+     * @return array{uuid: string, changed: bool, applied: ?string}
+     */
+    public function updateOpenVpnServer(string $uuid, array $input): array
+    {
+        $current = $this->getOpenVpnServer($uuid)['data'];
+        $changes = \App\Support\OpenVpnServerForm::changes($current, $input);
+        if (!$changes) {
+            return ['uuid' => $uuid, 'changed' => false, 'applied' => null];
+        }
+        $was = ($current['enabled'] ?? '0') === '1';
+        $will = ($changes['enabled'] ?? $current['enabled'] ?? '0') === '1';
+        $save = function () use ($uuid, $changes) {
+            $this->requireOpenVpnResult($this->post("/api/openvpn/instances/set/{$uuid}", ['instance' => $changes]), 'saved');
+        };
+        if ($was && !$will) {
+            $this->withOpenVpnStopped($uuid, $save);
+            return ['uuid' => $uuid, 'changed' => true, 'applied' => null];
+        }
+        $save();
+        $applied = $will && array_keys($changes) !== ['description'] ? $this->restartOpenVpn($uuid) : null;
+        return ['uuid' => $uuid, 'changed' => true, 'applied' => $applied];
+    }
+
     public function deleteOpenVpnInstance(string $uuid): array
     {
-        $res = $this->post("/api/openvpn/instances/del/{$uuid}", []);
+        $id = rawurlencode($uuid);
+        $res = [];
+        $this->withOpenVpnStopped($id, function () use ($id, &$res) {
+            $res = $this->post("/api/openvpn/instances/del/{$id}", []);
+            $this->requireOpenVpnResult($res, 'deleted');
+        });
         return ['status' => 200, 'data' => $res];
+    }
+
+    /**
+     * The unit can only stop an instance that is still enabled in its configuration: stop first, then disable or
+     * delete it; started again when that fails.
+     */
+    private function withOpenVpnStopped(string $uuid, callable $change): void
+    {
+        $this->setApiTimeout(60);
+        $this->stopService("openvpn/{$uuid}");
+        try {
+            $change();
+        } catch (\Throwable $e) {
+            $why = $this->restartOpenVpn($uuid);
+            throw new \Exception($e->getMessage() . ($why ? " The VPN server was stopped and could not be started again: {$why}" : ''), 0, $e);
+        }
+    }
+
+    /** writes the configuration of this one instance and restarts it (privilege "Status: Services"); null or the error */
+    private function restartOpenVpn(string $uuid): ?string
+    {
+        try {
+            $this->setApiTimeout(60);
+            $res = $this->restartService("openvpn/{$uuid}");
+            return ($res['result'] ?? '') === 'ok' ? null : 'the firewall did not accept the restart';
+        } catch (\Throwable $e) {
+            return $e->getMessage();
+        }
+    }
+
+    private function requireOpenVpnResult($res, string $expected): void
+    {
+        self::assertSaved($res, 'the firewall refused the settings');
+        if (($res['result'] ?? '') !== $expected) {
+            throw new \Exception('the firewall did not confirm the change (' . ($res['result'] ?? 'no result') . ')');
+        }
     }
 
     public function getOpenVpnServerStatus(): array

@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * __call() forwards every method that is not defined here to DurgFwApiService.
+ *
+ * @mixin DurgFwApiService
+ */
 class FirewallApiService
 {
     protected $firewall;
@@ -1367,14 +1372,6 @@ class FirewallApiService
     public function getOpenVpnClients()
     {
         return $this->durgFw->getOpenVpnClients();
-    }
-
-    /**
-     * Create OpenVPN Server
-     */
-    public function createOpenVpnServer(array $data)
-    {
-        return $this->post('/vpn/openvpn/server', $data);
     }
 
     /**

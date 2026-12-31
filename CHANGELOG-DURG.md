@@ -2,6 +2,16 @@
 
 ## 3.2.0 — unreleased — block from an alert, fleet update channel, EAL4 clean-up
 
+- after rc13: **OpenVPN servers can be added and edited.** Both pages always failed before. The form now shows the
+  unit's own values and choices, sends only what was changed, and restarts only that server; settings the form does not
+  show stay as they are. Disabling or deleting a server stops it first (a deleted server kept running until the next
+  restart of the unit's VPN service). A refused change or a failed restart is reported as an error.
+- after rc13: **Quality gate** `scripts/check.sh`: one command runs the tests, static analysis (Larastan), code style
+  (Pint), ShellCheck, secret scan (Gitleaks), vulnerability audits, licence check and the security layer check, on a
+  development machine, in Docker or in GitHub CI, and writes an audit report. A check that did not run is NOT RUN, never
+  PASS. Existing findings are in `quality/`; only new ones fail.
+- after rc13: `durg-deps.sh` accepts a checkout without `deps/composer.lock` (the repository's own `composer.lock` is
+  used). `build-offline-bundle.sh` no longer stops at this step.
 - after rc13: **CI and release clean-up**.
   - PHP 8.4.1 is the minimum, as `composer.lock` already required; CI runs on 8.4 and 8.5, releases are built on 8.5
     (the PHP of the container image). CI's former PHP 8.3 job could not install the locked packages.
