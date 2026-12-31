@@ -2,6 +2,14 @@
 
 ## 3.2.0 — unreleased — block from an alert, fleet update channel, EAL4 clean-up
 
+- after rc13: **CI and release clean-up**.
+  - PHP 8.4.1 is the minimum, as `composer.lock` already required; CI runs on 8.4 and 8.5, releases are built on 8.5
+    (the PHP of the container image). CI's former PHP 8.3 job could not install the locked packages.
+  - Frontend build packages with published advisories updated (vite, axios, follow-redirects, postcss-selector-parser,
+    source-map-js, shell-quote with concurrently).
+  - A configuration backup must have the root `<durgfw>`; `<opnsense>` (builds before 26.7.4_114) is refused.
+  - `sites/sites.csv.example` added and shipped in the bundle; `make-offline-source.sh` no longer asks for files
+    retired in 2.7.0; local site files are git-ignored.
 - rc13: **PHP dependency security update** (13 December 2026). `composer audit --no-dev --locked` on rc12 found 33
   published advisories in 7 packages (8 high), all reported after the 3.1.0 audit. Updated within their major versions
   (`composer.lock` and `deps/composer.lock`): laravel/framework 12.73.0 -> 12.77.0, spomky-labs/pki-framework

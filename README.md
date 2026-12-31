@@ -11,7 +11,7 @@
     <a href="https://github.com/dr1320/durg-cms/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/dr1320/durg-cms/actions/workflows/ci.yml/badge.svg" /></a>
     <a href="https://github.com/dr1320/durg-cms/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/dr1320/durg-cms?include_prereleases&label=release" /></a>
     <img alt="Laravel 12" src="https://img.shields.io/badge/Laravel-12-FF2D20?logo=laravel&logoColor=white" />
-    <img alt="PHP 8.2+" src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" />
+    <img alt="PHP 8.4.1+" src="https://img.shields.io/badge/PHP-8.4.1%2B-777BB4?logo=php&logoColor=white" />
     <img alt="Air-Gapped Ready" src="https://img.shields.io/badge/Deployment-Air--Gapped-0B2D5B" />
   </p>
 </div>
@@ -127,7 +127,7 @@ bash scripts/durg-security.sh --dry-run
 ```
 
 ### Continuous Integration (GitHub Actions)
-Every push and pull request targeting `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on **PHP 8.3 & 8.4**:
+Every push and pull request targeting `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on **PHP 8.4 & 8.5**:
 1. `composer validate --strict` and dependency install
 2. Node.js 22 `npm ci && npm run build` (Vite production build)
 3. PHP syntax linting (`php -l`) across `app/`, `config/`, `database/`, `routes/`, `security/`, and `tests/`
