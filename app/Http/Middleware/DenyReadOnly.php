@@ -27,6 +27,15 @@ class DenyReadOnly
                 : 'Read-only users cannot perform this action.');
         }
 
+        // DURG-CMS 3.3: "Refuse untested changes" (Capabilities page); this middleware is on every page that changes a unit
+        if ($why = app(\App\Services\CapabilityMatrix::class)->refusalForRequest($request)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $why, 'error' => $why], 409);
+            }
+
+            return back()->with('error', $why);
+        }
+
         return $next($request);
     }
 }

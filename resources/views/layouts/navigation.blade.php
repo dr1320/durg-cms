@@ -63,6 +63,12 @@
                                         class="{{ request()->routeIs('system.advanced') ? $nia : $ni }}">Advanced</a>
                                     <a href="{{ route('system.certificate_manager.index', request()->route('firewall')) }}"
                                         class="{{ request()->routeIs('system.certificate_manager.*') ? $nia : $ni }}">{{ 'Trust / Certs' }}</a>
+                                    <a href="{{ route('firewall.capabilities', request()->route('firewall')) }}"
+                                        class="{{ request()->routeIs('firewall.capabilities') ? $nia : $ni }}">Capabilities</a>
+                                    @if(Auth::user()->isGlobalAdmin())
+                                    <a href="{{ route('firewall.configuration.index', request()->route('firewall')) }}"
+                                        class="{{ request()->routeIs('firewall.configuration.*') ? $nia : $ni }}">Configuration history</a>
+                                    @endif
                                                                         <a href="{{ route('system.cron', request()->route('firewall')) }}"
                                         class="{{ request()->routeIs('system.cron') ? $nia : $ni }}">Cron</a>
                                     
@@ -389,6 +395,12 @@
                         :active="request()->routeIs('system.advanced')">{{ __('Advanced') }}</x-responsive-nav-link>
                     <x-responsive-nav-link :href="route('system.certificate_manager.index', request()->route('firewall'))"
                         :active="request()->routeIs('system.certificate_manager.*')">{{ __('Trust / Certs') }}</x-responsive-nav-link>
+                    <x-responsive-nav-link :href="route('firewall.capabilities', request()->route('firewall'))"
+                        :active="request()->routeIs('firewall.capabilities')">{{ __('Capabilities') }}</x-responsive-nav-link>
+                    @if(Auth::user()->isGlobalAdmin())
+                    <x-responsive-nav-link :href="route('firewall.configuration.index', request()->route('firewall'))"
+                        :active="request()->routeIs('firewall.configuration.*')">{{ __('Configuration history') }}</x-responsive-nav-link>
+                    @endif
                                         <x-responsive-nav-link :href="route('system.cron', request()->route('firewall'))"
                         :active="request()->routeIs('system.cron*') || request()->routeIs('firewall.system.cron*')">{{ __('Cron') }}</x-responsive-nav-link>
                     

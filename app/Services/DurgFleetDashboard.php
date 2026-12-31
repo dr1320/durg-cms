@@ -186,7 +186,7 @@ class DurgFleetDashboard
                 'av' => $this->avLabel($av),
                 'ids_age' => is_int($ia) ? $ia : null,
                 'av_age' => is_int($aa) ? $aa : null,
-                'backup' => $bk?->pulled_at ? $bk->pulled_at->diffForHumans(null, true) . ' ago' : ($bk ? $bk->status : 'none'),
+                'backup' => $bk?->pulled_at ? $bk->pulled_at->diffForHumans(null, \Carbon\CarbonInterface::DIFF_ABSOLUTE) . ' ago' : ($bk ? $bk->status : 'none'),
                 'backup_ok' => $bk && $bk->status === 'success',
                 'summary_source' => $sum?->source ?? 'none',
                 'summary_at' => $sum?->collected_at?->diffForHumans(),

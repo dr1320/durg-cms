@@ -32,12 +32,14 @@ class BackupStaleConfigsCommand extends Command
         // 2. Or backup status is missing
         // 3. Or pulled_at is null
         // 4. Or pulled_at is older than 30 days
+        // 5. Or the unit has an approved baseline (3.3): daily, for the drift check
         $firewalls = \App\Models\Firewall::whereDoesntHave('configBackup')
             ->orWhereHas('configBackup', function ($query) use ($thirtyDaysAgo) {
                 $query->whereNull('pulled_at')
                       ->orWhere('pulled_at', '<', $thirtyDaysAgo)
                       ->orWhere('status', 'missing');
             })
+            ->orWhereIn('id', \App\Models\ConfigBaseline::query()->select('firewall_id'))
             ->get();
 
         $this->info("Found {$firewalls->count()} firewalls needing backup.");

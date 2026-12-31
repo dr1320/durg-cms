@@ -56,6 +56,9 @@ Schedule::command('durg:alert-mail --digest')->dailyAt('08:00')->withoutOverlapp
 // DURG-CMS 3.2: take expired IP blocks off the units (unreachable units are retried every minute)
 Schedule::command('durg:ip-blocks')->everyMinute()->withoutOverlapping(5)->onOneServer();
 
+// DURG-CMS 3.3: old unencrypted copies and files of deleted firewalls (also at every container start)
+Schedule::command('durg:config-history')->dailyAt('01:40')->withoutOverlapping()->onOneServer();
+
 Schedule::command('firewalls:backup-stale-configs')
     ->dailyAt('02:00')
     ->withoutOverlapping()

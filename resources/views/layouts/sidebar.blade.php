@@ -171,6 +171,14 @@
 
             {{-- DURG-CMS 3.2: the fleet update channel (signature packs, firmware) --}}
             @if(Auth::user()->isGlobalAdmin())
+                {{-- DURG-CMS 3.3: capabilities and drift of the fleet --}}
+                <a href="{{ route('capabilities.index') }}"
+                    class="group flex items-center px-2 py-2 text-base font-medium rounded-md sidebar-nav-item {{ request()->routeIs('capabilities.*') ? 'active' : '' }}">
+                    <svg class="mr-3 h-6 w-6 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 5a2 2 0 002 2h2a2 2 0 002-2m-6 9l2 2 4-4" />
+                    </svg>
+                    <span :class="collapsed ? 'md:hidden' : 'block'" class="transition-opacity duration-300">{{ __('Capabilities') }}</span>
+                </a>
                 <a href="{{ route('updates.index', 'signatures') }}"
                     class="group flex items-center px-2 py-2 text-base font-medium rounded-md sidebar-nav-item {{ request()->routeIs('updates.*') ? 'active' : '' }}">
                     <svg class="mr-3 h-6 w-6 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

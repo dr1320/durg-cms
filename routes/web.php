@@ -126,6 +126,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware(['deny.readonly', 'throttle:20,1'])->name('alerts.block');
     Route::delete('/ip-blocks/{block}', [App\Http\Controllers\FirewallIpBlockController::class, 'destroy'])
         ->middleware(['deny.readonly', 'throttle:20,1'])->name('ip-blocks.destroy');
+    // DURG-CMS 3.3: capabilities, tested releases, lab units and drift of the fleet (global administrators)
+    Route::prefix('capabilities')->name('capabilities.')->middleware(App\Http\Middleware\CheckRole::class . ':global_admin')->group(function () {
+        Route::get('/', [App\Http\Controllers\CapabilityController::class, 'index'])->name('index');
+        Route::post('/releases', [App\Http\Controllers\CapabilityController::class, 'addRelease'])->name('releases.store');
+        Route::delete('/releases/{testedRelease}', [App\Http\Controllers\CapabilityController::class, 'removeRelease'])->name('releases.destroy');
+        Route::post('/enforce', [App\Http\Controllers\CapabilityController::class, 'enforce'])->name('enforce');
+        Route::post('/lab/{firewall}', [App\Http\Controllers\CapabilityController::class, 'lab'])->name('lab');
+    });
     // DURG-CMS 3.2: the fleet update channel - signature packs and offline firmware updates (global administrators)
     Route::middleware([App\Http\Middleware\CheckRole::class . ':global_admin'])->group(function () {
         Route::get('/updates/{kind}', [App\Http\Controllers\UpdatePackController::class, 'index'])
@@ -304,6 +312,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 Route::post('/trigger', [\App\Http\Controllers\FirewallBackupController::class, 'trigger'])->name('backup.trigger');
                 Route::get('/status',   [\App\Http\Controllers\FirewallBackupController::class, 'status'])->name('backup.status');
             });
+
+            // DURG-CMS 3.3: configuration history, approved baseline and drift (Global Admin Only)
+            Route::prefix('configuration')->middleware(\App\Http\Middleware\CheckRole::class . ':global_admin')->group(function () {
+                Route::get('/', [\App\Http\Controllers\FirewallConfigController::class, 'index'])->name('configuration.index');
+                Route::post('/check', [\App\Http\Controllers\FirewallConfigController::class, 'check'])->middleware('throttle:10,1')->name('configuration.check');
+                Route::get('/{snapshot}/download', [\App\Http\Controllers\FirewallConfigController::class, 'download'])->whereNumber('snapshot')->name('configuration.download');
+                Route::post('/{snapshot}/baseline', [\App\Http\Controllers\FirewallConfigController::class, 'approve'])->whereNumber('snapshot')->name('configuration.baseline');
+                Route::get('/{from}/{to}', [\App\Http\Controllers\FirewallConfigController::class, 'compare'])->whereNumber(['from', 'to'])->name('configuration.compare');
+            });
+            Route::get('/capabilities', [\App\Http\Controllers\CapabilityController::class, 'show'])->name('capabilities');
 
             // Nested Firewall Configuration (Matches menu structure)
             Route::prefix('firewall')->group(function () {

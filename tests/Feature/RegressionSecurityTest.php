@@ -190,7 +190,7 @@ class RegressionSecurityTest extends TestCase
     {
         [$u, $f] = $this->fixture();
         $f->update(['os_type' => 'opnsense', 'api_key' => 'test-key', 'api_secret' => 'test-secret']);
-        Http::fake(['*' => Http::response('<?xml version="1.0"?>\n<durgfw><system/></durgfw>', 200)]);
+        Http::fake(['*' => Http::response('<?xml version="1.0"?><durgfw><system/></durgfw>', 200)]);
 
         (new \App\Jobs\PullFirewallConfigBackupJob($f->id))->handle();
         $this->assertEquals('success', $f->configBackup()->first()->status);

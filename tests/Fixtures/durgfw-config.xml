@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<durgfw>
+  <theme>durg</theme>
+  <system>
+    <hostname>fw1</hostname>
+    <domain>branch.example</domain>
+    <disableconsolemenu/>
+    <webgui><protocol>https</protocol><port>443</port></webgui>
+    <ssh><passwordauth>0</passwordauth></ssh>
+    <group uuid="10000000-0000-4000-8000-000000000001"><gid>1999</gid><name>admins</name><member>0</member><priv>page-all</priv></group>
+    <user uuid="10000000-0000-4000-8000-000000000002"><uid>0</uid><name>root</name><disabled>0</disabled><scope>system</scope><password>$2y$10$SECRETroothash</password><otp_seed>SECRETOTPSEED</otp_seed><pwd_changed_at>1.0</pwd_changed_at><dashboard>{"a":1}</dashboard></user>
+  </system>
+  <interfaces>
+    <wan><enable>1</enable><if>igb0</if><ipaddr>192.0.2.2</ipaddr><subnet>24</subnet></wan>
+    <lan><enable>1</enable><if>igb1</if><descr>Office</descr><ipaddr>198.51.100.1</ipaddr><subnet>24</subnet></lan>
+  </interfaces>
+  <vlans version="1.0.0" persisted_at="1.00"><vlan uuid="20000000-0000-4000-8000-000000000001"><if>igb1</if><tag>10</tag><descr>Voice</descr><vlanif>vlan0.10</vlanif></vlan></vlans>
+  <virtualip version="1.0.1"><vip uuid="20000000-0000-4000-8000-000000000002"><interface>lan</interface><mode>carp</mode><subnet>198.51.100.3</subnet><vhid>5</vhid><password>SECRETcarp</password></vip></virtualip>
+  <hasync version="1.0.2"><pfsyncenabled>1</pfsyncenabled><synchronizetoip>198.51.100.2</synchronizetoip><username>sync</username><password>SECREThasync</password></hasync>
+  <staticroutes version="1.0.0"><route uuid="20000000-0000-4000-8000-000000000003"><network>203.0.113.0/24</network><gateway>WAN_GW</gateway><descr>Lab</descr><disabled>0</disabled></route></staticroutes>
+  <nat>
+    <outbound><mode>automatic</mode></outbound>
+    <rule uuid="20000000-0000-4000-8000-000000000004"><interface>wan</interface><target>198.51.100.10</target><local-port>443</local-port><descr>Web server</descr><created><username>root@192.0.2.9</username><time>1.0</time></created><updated><username>root@192.0.2.9</username><time>2.0</time></updated></rule>
+  </nat>
+  <filter>
+    <rule><type>pass</type><interface>lan</interface><descr>First</descr></rule>
+    <rule><type>block</type><interface>lan</interface><descr>Second</descr></rule>
+  </filter>
+  <ca uuid="30000000-0000-4000-8000-000000000001"><refid>aaaa1111</refid><descr>Site CA</descr><crt>Y2VydA==</crt><prv>SECRETcakey</prv></ca>
+  <snmpd><rocommunity>SECRETcommunity</rocommunity><port>161</port></snmpd>
+  <revision><time>1700000000.0</time><username>root@192.0.2.9</username><description>/ui/x made changes</description></revision>
+  <DurgFW>
+    <Firewall>
+      <Alias version="1.0.1" persisted_at="1.00"><geoip><url>https://user:SECRETurl@mirror.example/geo</url></geoip><aliases>
+        <alias uuid="40000000-0000-4000-8000-000000000001"><enabled>1</enabled><name>servers</name><type>host</type><content>198.51.100.10
+198.51.100.11</content><password>SECRETalias</password><description>Servers</description></alias>
+      </aliases></Alias>
+      <Filter version="1.0.7"><rules>
+        <rule uuid="40000000-0000-4000-8000-000000000002"><enabled>1</enabled><sequence>1</sequence><action>pass</action><interface>lan</interface><source_net>lan</source_net><destination_net>any</destination_net><log>0</log><description>LAN out</description></rule>
+      </rules><snatrules/></Filter>
+    </Firewall>
+    <Gateways version="1.0.0"><gateway_item uuid="50000000-0000-4000-8000-000000000001"><disabled>0</disabled><name>WAN_GW</name><interface>wan</interface><gateway>192.0.2.1</gateway></gateway_item></Gateways>
+    <wireguard><general version="0.0.1"><enabled>1</enabled></general><server version="1.0.0"><servers><server uuid="60000000-0000-4000-8000-000000000001"><enabled>1</enabled><name>durg-mgmt</name><pubkey>PUBLICwg</pubkey><privkey>SECRETwg</privkey><port>51820</port></server></servers></server></wireguard>
+    <Swanctl version="1.0.0"><Connections><Connection uuid="60000000-0000-4000-8000-000000000002"><enabled>1</enabled><remote_addrs>203.0.113.9</remote_addrs><description>HQ</description></Connection></Connections></Swanctl>
+    <IPsec version="1.0.5"><preSharedKeys><preSharedKey uuid="60000000-0000-4000-8000-000000000003"><ident>hq.example</ident><Key>SECRETpsk</Key></preSharedKey></preSharedKeys></IPsec>
+    <OpenVPN version="1.0.1"><Instances><Instance uuid="60000000-0000-4000-8000-000000000004"><vpnid>1</vpnid><enabled>1</enabled><port>1194</port><description>Staff VPN</description></Instance></Instances><StaticKeys><StaticKey uuid="60000000-0000-4000-8000-000000000005"><mode>crypt</mode><key>SECRETstatic</key><description>ta</description></StaticKey></StaticKeys></OpenVPN>
+    <Syslog version="1.0.2"><general><enabled>1</enabled></general><destinations><destination uuid="70000000-0000-4000-8000-000000000001"><enabled>1</enabled><transport>tls4</transport><hostname>192.0.2.50</hostname><description>SIEM</description></destination></destinations></Syslog>
+    <NewPlugin><general><enabled>1</enabled><custom_options>auth password SECRETfree</custom_options></general></NewPlugin>
+  </DurgFW>
+</durgfw>

@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: ../app/Console/Commands/BackupStaleConfigsCommand.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$ip_address\.$#'
 			identifier: property.notFound
 			count: 1
@@ -67,22 +61,10 @@ parameters:
 			path: ../app/Http/Controllers/FirewallAlertController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$securitySummary\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Http/Controllers/FirewallAlertsController.php
-
-		-
 			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: ../app/Http/Controllers/FirewallAlertsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$configBackup\.$#'
-			identifier: property.notFound
-			count: 2
-			path: ../app/Http/Controllers/FirewallBackupController.php
 
 		-
 			message: '#^Offset ''associated_rule_id'' on array\{interface\: mixed, protocol\: mixed, destination_port\: mixed, dstport\: mixed, target\: mixed, local_port\: mixed, local\-port\: mixed, descr\: mixed, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
@@ -115,18 +97,6 @@ parameters:
 			path: ../app/Http/Controllers/FirewallController.php
 
 		-
-			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Http/Controllers/FirewallController.php
-
-		-
-			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Http/Controllers/FirewallController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\User\:\:\$company\.$#'
 			identifier: property.notFound
 			count: 1
@@ -155,24 +125,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: ../app/Http/Controllers/FirewallIpBlockController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$configBackup\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Http/Controllers/FirewallStatusExportController.php
-
-		-
-			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Http/Controllers/FirewallStatusExportController.php
-
-		-
-			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Http/Controllers/FirewallStatusExportController.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between mixed and false will always evaluate to true\.$#'
@@ -241,21 +193,9 @@ parameters:
 			path: ../app/Http/Controllers/SystemController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$company\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Http/Controllers/UpdatePackController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\UpdatePackPush\:\:\$pack\.$#'
 			identifier: property.notFound
 			count: 2
-			path: ../app/Http/Controllers/UpdatePackController.php
-
-		-
-			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
 			path: ../app/Http/Controllers/UpdatePackController.php
 
 		-
@@ -415,24 +355,6 @@ parameters:
 			path: ../app/Services/DurgEnrollmentService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$company\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$configBackup\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$securitySummary\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$acknowledgedBy\.$#'
 			identifier: property.notFound
 			count: 1
@@ -451,18 +373,6 @@ parameters:
 			path: ../app/Services/DurgFleetDashboard.php
 
 		-
-			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
 			message: '#^Relation ''createdBy'' is not found in App\\Models\\FirewallIpBlock model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
@@ -470,12 +380,6 @@ parameters:
 
 		-
 			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgFleetDashboard.php
-
-		-
-			message: '#^Relation ''securitySummary'' is not found in App\\Models\\Firewall model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: ../app/Services/DurgFleetDashboard.php
@@ -595,12 +499,6 @@ parameters:
 			path: ../app/Services/DurgMail.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$company\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgReportBuilder.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
 			identifier: property.notFound
 			count: 1
@@ -608,12 +506,6 @@ parameters:
 
 		-
 			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgReportBuilder.php
-
-		-
-			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
 			identifier: larastan.relationExistence
 			count: 1
 			path: ../app/Services/DurgReportBuilder.php

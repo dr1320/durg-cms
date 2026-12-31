@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Crypt;
 
 class FirewallBulkController extends Controller
 {
+    /** 3.3: what a bulk change needs on every unit (CapabilityMatrix) */
+    private const CAPABILITY = ['alias' => 'aliases', 'nat' => 'nat', 'rule' => 'rules', 'ipsec' => 'vpn'];
+
     public function handle(Request $request)
     {
         $request->validate([
@@ -86,12 +89,19 @@ class FirewallBulkController extends Controller
         $firewall_ids = explode(',', $request->firewall_ids);
         $firewalls = Firewall::find($firewall_ids);
 
+        $matrix = app(\App\Services\CapabilityMatrix::class);
         $successCount = 0;
         $failureCount = 0;
         $results = [];
 
         foreach ($firewalls as $firewall) {
             if (!auth()->user()->isGlobalAdmin() && $firewall->company_id !== auth()->user()->company_id) {
+                continue;
+            }
+
+            if ($why = $matrix->refusal($firewall, self::CAPABILITY[$type] ?? 'system')) {
+                $results[] = $why;
+                $failureCount++;
                 continue;
             }
 
@@ -384,6 +394,12 @@ class FirewallBulkController extends Controller
 
         foreach ($firewalls as $firewall) {
             if (!auth()->user()->isGlobalAdmin() && $firewall->company_id !== auth()->user()->company_id) {
+                continue;
+            }
+
+            if ($why = app(\App\Services\CapabilityMatrix::class)->refusal($firewall, 'system')) {
+                $results[] = $why;
+                $failureCount++;
                 continue;
             }
 

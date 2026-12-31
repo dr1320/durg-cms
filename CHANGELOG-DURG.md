@@ -1,5 +1,21 @@
 # DURG-CMS kit changelog
 
+## 3.3.0 — unreleased — configuration history, drift and capabilities
+
+- **Configuration history.** Every backup of a firewall is kept as a version (newest 30 and the approved baseline,
+  `DURG_CONFIG_KEEP`), encrypted with `APP_KEY`; an identical one is not stored twice. The single unencrypted copy that
+  3.2 and older kept is encrypted at the first start and then deleted. Downloads are audited.
+- **Drift.** An administrator approves a version as the baseline, with a reason. Units with a baseline are read every
+  night; differences raise an alert (high when users or groups changed) that ends when they are gone or a new baseline is
+  approved. The whole configuration is compared, settings DURG-CMS does not know included. The time and user of the last
+  save, element order and fields a unit fills in by itself are not differences. Passwords and keys show as "(hidden)".
+- **Capabilities.** One page per firewall and one for the fleet show what DURG-CMS can do with a unit: supported,
+  untested, stale or unavailable, with the reason. "Refuse untested changes" (off by default) refuses changes on units
+  whose release is not on the list of tested releases or was not verified for 24 hours (`DURG_PLATFORM_STALE_HOURS`).
+  Lab units accept untested releases. IP blocks, updates, restarts and diagnostics always work.
+- A backup that fails because the unit does not answer is now recorded as failed; it stayed at "running" before.
+- Going back to 3.2 after this update: 3.2 cannot read the encrypted versions and makes a new backup.
+
 ## 3.2.0 — unreleased — block from an alert, fleet update channel, EAL4 clean-up
 
 - after rc13: **OpenVPN servers can be added and edited.** Both pages always failed before. The form now shows the
