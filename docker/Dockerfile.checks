@@ -1,0 +1,8 @@
+# Tool box for scripts/check.sh --docker (development only; never part of the product or the offline bundle).
+ARG PHP_VERSION=8.5
+FROM php:${PHP_VERSION}-cli-alpine
+COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+RUN install-php-extensions bcmath gd intl pcntl zip \
+ && apk add --no-cache bash coreutils curl findutils git gitleaks nodejs npm openssl python3 shellcheck tar
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+RUN echo 'memory_limit=2G' > /usr/local/etc/php/conf.d/checks.ini

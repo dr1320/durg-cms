@@ -1,0 +1,8 @@
+{
+    "allowed": ["MIT", "MIT-0", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "Unlicense", "CC0-1.0", "CC-BY-4.0", "MPL-2.0"],
+    "exceptions": {
+        "php dompdf/dompdf": "LGPL-2.1",
+        "php dompdf/php-font-lib": "LGPL-2.1-or-later",
+        "php dompdf/php-svg-lib": "LGPL-3.0-or-later"
+    }
+}

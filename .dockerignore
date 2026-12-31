@@ -17,6 +17,10 @@ bootstrap/cache/*.php
 docker-compose*.yml
 durg-cms-images-*.tar.gz
 tests
+quality
+phpstan.neon
+.gitleaks.toml
+check-report
 *.ps1
 # site secrets and local data must never enter an image
 sites/keys

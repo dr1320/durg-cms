@@ -1,0 +1,15 @@
+# Secret scan, run by scripts/check.sh: the default Gitleaks rules, except the made-up keys of the test suite.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "made-up values in tests (exact values, only under tests/)"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^tests/.*\.php$''']
+regexes = [
+  '''^priv-key-1234567890=$''',
+  '''^test-key-0123456789abcdefghijklmnopqrstuv$''',
+  '''^test-secret-0123456789abcdefghijklmnop$''',
+  '''^private-api-probe-0123456789abcdefghij$''',
+]

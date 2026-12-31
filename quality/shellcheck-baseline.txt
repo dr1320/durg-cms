@@ -1,0 +1,9 @@
+# ShellCheck findings (severity warning and above) when the check was added, ShellCheck 0.11.0.
+# count file code
+8 offline/durgctl.sh SC2046
+1 offline/install.sh SC2010
+1 offline/install.sh SC2034
+1 scripts/durg-secctl.sh SC2010
+1 scripts/durg-secctl.sh SC2148
+1 scripts/offline-store-build.sh SC2043
+1 sites/site-check.sh SC2100

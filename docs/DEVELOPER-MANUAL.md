@@ -181,14 +181,28 @@ DURG_BUNDLE_SIGN_KEY=/secure/bundle.key bash build.sh 3.2.0-rc13
 
 ## 9. CI/CD & Automated Releases
 
+### Quality gate (`scripts/check.sh`)
+Run it before every merge. It is the main gate; GitHub CI is optional and runs the same script.
+
+```bash
+bash scripts/check.sh                 # PHP 8.4.1+, composer, Node.js 22, shellcheck and gitleaks installed
+bash scripts/check.sh --fetch-tools   # downloads the pinned shellcheck and gitleaks (Linux x86_64)
+bash scripts/check.sh --docker        # only Docker needed (add --php 8.4 for the other supported PHP)
+```
+
+It checks the lock files, PHP and shell syntax, PHPUnit, Larastan, Pint, ShellCheck, Gitleaks (files and history),
+`composer audit`, `npm audit`, licences and the DURG security layer. It works on a copy of the checkout and needs
+access to the package registries.
+
+- The report is `check-report/report.md`, the output of each check is in `check-report/logs/`.
+- Results are PASS, FAIL or NOT RUN. Exit code: 0 all passed, 1 a failure, 2 no failure but something did not run.
+- Findings that existed when a check was added are in `quality/`. New ones fail. Fix old ones when you work on the
+  file and remove their lines; do not add lines to make a new finding pass.
+- A package with a licence outside `quality/licenses.json` fails until it is reviewed and added there.
+
 ### Continuous Integration (`.github/workflows/ci.yml`)
-Triggered on pushes and pull requests to `main` (matrix: **PHP 8.4 & 8.5**):
-1. `composer validate --strict` & `composer install`
-2. Node.js 22 `npm ci && npm run build`
-3. `php -l` syntax checks
-4. `./vendor/bin/phpunit` with `DB_CONNECTION=sqlite DB_DATABASE=:memory:`
-5. `composer audit --locked` (advisory report)
-6. `bash -n` shell syntax checks & `scripts/durg-security.sh --dry-run`
+Triggered on pushes and pull requests to `main`: `scripts/check.sh` on **PHP 8.4 & 8.5**, then an **Audit Report** job
+that lists skipped, cancelled and missing jobs as NOT RUN.
 
 ### Automated Release Pipeline (`.github/workflows/release.yml`)
 Triggered on any `v*` tag push (e.g., `v3.2.0`) or manual `workflow_dispatch`:

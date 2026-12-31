@@ -2,6 +2,12 @@
 
 ## 3.2.0 — unreleased — block from an alert, fleet update channel, EAL4 clean-up
 
+- after rc13: **Quality gate** `scripts/check.sh`: one command runs the tests, static analysis (Larastan), code style
+  (Pint), ShellCheck, secret scan (Gitleaks), vulnerability audits, licence check and the security layer check, on a
+  development machine, in Docker or in GitHub CI, and writes an audit report. A check that did not run is NOT RUN, never
+  PASS. Existing findings are in `quality/`; only new ones fail.
+- after rc13: `durg-deps.sh` accepts a checkout without `deps/composer.lock` (the repository's own `composer.lock` is
+  used), so the offline bundle can be built from a plain checkout.
 - after rc13: **CI and release clean-up**.
   - PHP 8.4.1 is the minimum, as `composer.lock` already required; CI runs on 8.4 and 8.5, releases are built on 8.5
     (the PHP of the container image). CI's former PHP 8.3 job could not install the locked packages.

@@ -1,0 +1,697 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: ../app/Console/Commands/BackupStaleConfigsCommand.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$ip_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Console/Commands/DebugFirewallStatus.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$ip_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Console/Commands/DebugFirewallTmp.php
+
+		-
+			message: '#^Cannot call method lt\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../app/Console/Commands/DurgSecurityAudit.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 11
+			path: ../app/Console/Commands/InstallCommand.php
+
+		-
+			message: '#^Parameter \#1 \$user of class Illuminate\\Auth\\Events\\Verified constructor expects Illuminate\\Contracts\\Auth\\MustVerifyEmail, App\\Models\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../app/Http/Controllers/Auth/VerifyEmailController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: ../app/Http/Controllers/CertificateManagerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Company\:\:\$firewalls\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/CompanyController.php
+
+		-
+			message: '#^Relation ''firewalls'' is not found in App\\Models\\Company model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: ../app/Http/Controllers/CompanyController.php
+
+		-
+			message: '#^Relation ''users'' is not found in App\\Models\\Company model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: ../app/Http/Controllers/CompanyController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/FirewallAlertController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$securitySummary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/FirewallAlertsController.php
+
+		-
+			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/FirewallAlertsController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$configBackup\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/FirewallBackupController.php
+
+		-
+			message: '#^Offset ''associated_rule_id'' on array\{interface\: mixed, protocol\: mixed, destination_port\: mixed, dstport\: mixed, target\: mixed, local_port\: mixed, local\-port\: mixed, descr\: mixed, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../app/Http/Controllers/FirewallBulkController.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: ../app/Http/Controllers/FirewallBulkController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$cached_status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/FirewallController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$is_online\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/FirewallController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$company\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/FirewallController.php
+
+		-
+			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/FirewallController.php
+
+		-
+			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/FirewallController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$company\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/FirewallEnrollmentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/FirewallIpBlockController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$createdBy\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/FirewallIpBlockController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/FirewallIpBlockController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Http/Controllers/FirewallIpBlockController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$configBackup\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/FirewallStatusExportController.php
+
+		-
+			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/FirewallStatusExportController.php
+
+		-
+			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/FirewallStatusExportController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: ../app/Http/Controllers/FirewallVpnSummaryController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and ''0'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: ../app/Http/Controllers/FirewallVpnSummaryController.php
+
+		-
+			message: '#^Variable \$saRemoteHost on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: ../app/Http/Controllers/FirewallVpnSummaryController.php
+
+		-
+			message: '#^Call to function array_key_exists\(\) with ''subnetv6'' and non\-empty\-array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../app/Http/Controllers/InterfaceController.php
+
+		-
+			message: '#^Call to function is_null\(\) with int will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../app/Http/Controllers/InterfaceController.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 3
+			path: ../app/Http/Controllers/SetupController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$haPeer\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/StatusController.php
+
+		-
+			message: '#^Offset 4 on array\{non\-falsy\-string, non\-falsy\-string, non\-empty\-string, non\-empty\-string, ''''\|numeric\-string, string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: ../app/Http/Controllers/StatusController.php
+
+		-
+			message: '#^Call to an undefined method App\\Services\\FirewallApiService\:\:getGroups\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../app/Http/Controllers/SystemController.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: ../app/Http/Controllers/SystemController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: ../app/Http/Controllers/SystemController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$company\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Http/Controllers/UpdatePackController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UpdatePackPush\:\:\$pack\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/UpdatePackController.php
+
+		-
+			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/UpdatePackController.php
+
+		-
+			message: '#^Relation ''pack'' is not found in App\\Models\\UpdatePackPush model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Http/Controllers/UpdatePackController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>data" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Http/Controllers/UpdatePackController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$company\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Http/Controllers/UserController.php
+
+		-
+			message: '#^Relation ''company'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: ../app/Http/Controllers/UserController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../app/Http/Controllers/VpnIpsecController.php
+
+		-
+			message: '#^Call to an undefined method App\\Services\\FirewallApiService\:\:getOpenVpnServer\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../app/Http/Controllers/VpnOpenVpnController.php
+
+		-
+			message: '#^Call to an undefined method App\\Services\\FirewallApiService\:\:updateOpenVpnServer\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../app/Http/Controllers/VpnOpenVpnController.php
+
+		-
+			message: '#^Call to function is_array\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../app/Jobs/PullFirewallConfigBackupJob.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UpdatePackPush\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 3
+			path: ../app/Jobs/PushUpdatePackJob.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\UpdatePackPush\:\:\$pack\.$#'
+			identifier: property.notFound
+			count: 4
+			path: ../app/Jobs/PushUpdatePackJob.php
+
+		-
+			message: '#^Relation ''firewall'' is not found in App\\Models\\UpdatePackPush model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: ../app/Jobs/PushUpdatePackJob.php
+
+		-
+			message: '#^Relation ''pack'' is not found in App\\Models\\UpdatePackPush model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Jobs/PushUpdatePackJob.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Jobs/PushUpdatePackJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$last_login_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Listeners/RecordLastLogin.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$timestamps\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Listeners/RecordLastLogin.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$haPeer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Models/Firewall.php
+
+		-
+			message: '#^Call to function is_int\(\) with \(object\|null\) will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: ../app/Models/User.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../app/Models/User.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: ../app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Contracts\\Auth\\Authenticatable\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 3
+			path: ../app/Providers/DurgSecurityServiceProvider.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Illuminate\\Contracts\\Auth\\Authenticatable\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Providers/DurgSecurityServiceProvider.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: ../app/Rules/DurgPasswordPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Rules/DurgPasswordPolicy.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgAlertMailer.php
+
+		-
+			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: ../app/Services/DurgAlertMailer.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Services/DurgAlertMailer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Services/DurgAlertMailer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Services/DurgEnrollmentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$company\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$configBackup\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$securitySummary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$acknowledgedBy\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Relation ''configBackup'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Relation ''createdBy'' is not found in App\\Models\\FirewallIpBlock model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Relation ''securitySummary'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>source" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Services/DurgFleetDashboard.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 4
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{src\: mixed, dst\: mixed, proto\: mixed, spi\: mixed, ealgo\: mixed, aalgo\: mixed, data\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{src\: mixed, dst\: mixed, srcid\: mixed, dstid\: mixed, dir\: mixed, proto\: mixed, scope\: mixed, ifname\: mixed\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed~\(0\|0\.0\|''''\|''0''\|array\{\}\|false\|null\) and ''0'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 3
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-falsy\-string and ''0'' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 14
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed~\(0\|0\.0\|''''\|''0''\|array\{\}\|false\|null\) and ''0'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 3
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and ''0'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 3
+			path: ../app/Services/DurgFwApiService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$haPeer\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Services/DurgHaPair.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 2
+			path: ../app/Services/DurgHome.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: ../app/Services/DurgHome.php
+
+		-
+			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgHome.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgIpBlocker.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgIpBlocker.php
+
+		-
+			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallIpBlock model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgIpBlocker.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Mailer\\Transport\\Smtp\\Stream\\AbstractStream\:\:setStreamOptions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../app/Services/DurgMail.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Mailer\\Transport\\Smtp\\Stream\\AbstractStream\:\:setTimeout\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: ../app/Services/DurgMail.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$company\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\FirewallAlert\:\:\$firewall\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Relation ''acknowledgedBy'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Relation ''company'' is not found in App\\Models\\Firewall model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallAlert model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: ../app/Services/DurgReportBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../app/Services/DurgUpdatePackStore.php
+
+		-
+			message: '#^Method App\\Services\\FirewallApiService\:\:formatBytes\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: ../app/Services/FirewallApiService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''restart'' and ''restart'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: ../app/Services/FirewallApiService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-falsy\-string and ''0'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../app/Services/FirewallApiService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: ../app/Services/SystemBackupService.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: ../app/Services/SystemConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Firewall\:\:\$activeConnection\.$#'
+			identifier: property.notFound
+			count: 1
+			path: ../app/Services/WebSocketConnectionManager.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: ../app/Support/DurgAudit.php

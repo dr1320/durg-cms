@@ -1,0 +1,14 @@
+# Static analysis, run by scripts/check.sh. security/ holds the source copies of files that are also in app/.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - quality/phpstan-baseline.neon
+parameters:
+    level: 5
+    phpVersion:
+        min: 80401
+        max: 80500
+    paths:
+        - app
+        - config
+        - database
+        - routes
