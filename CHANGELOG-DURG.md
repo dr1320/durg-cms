@@ -7,7 +7,7 @@
   development machine, in Docker or in GitHub CI, and writes an audit report. A check that did not run is NOT RUN, never
   PASS. Existing findings are in `quality/`; only new ones fail.
 - after rc13: `durg-deps.sh` accepts a checkout without `deps/composer.lock` (the repository's own `composer.lock` is
-  used), so the offline bundle can be built from a plain checkout.
+  used). `build-offline-bundle.sh` no longer stops at this step.
 - after rc13: **CI and release clean-up**.
   - PHP 8.4.1 is the minimum, as `composer.lock` already required; CI runs on 8.4 and 8.5, releases are built on 8.5
     (the PHP of the container image). CI's former PHP 8.3 job could not install the locked packages.
