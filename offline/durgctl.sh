@@ -72,6 +72,16 @@ case "${1:-help}" in
     [ $# -gt 0 ] || { [ -r "$f.sha256" ] && set -- --sha256 "$(awk '{print $1; exit}' "$f.sha256")"; }
     echo "importing $(basename "$f") ($(du -h "$f" | cut -f1)) ..."
     dc exec -T app php artisan durg:pack-import "$kind" - --name="$(basename "$f")" "$@" < "$f" ;;
+  intel-key)       # 3.3: the public key that vulnerability packs (scripts/durg-intelpack.sh) have to be signed with
+    shift; f="${1:-}"; [ -n "$f" ] || { echo "usage: durgctl intel-key FILE.pub"; exit 1; }
+    [[ "$f" == /* ]] || f="${DURG_CALLER_PWD:-.}/$f"
+    [ -r "$f" ] || { echo "cannot read $f"; exit 1; }
+    dc exec -T app php artisan durg:intel key - < "$f" ;;
+  intel-import)    # 3.3: a signed vulnerability pack (FreeBSD vuln.xml, CISA KEV, EPSS)
+    shift; f="${1:-}"; [ -n "$f" ] || { echo "usage: durgctl intel-import PACK.tgz"; exit 1; }
+    [[ "$f" == /* ]] || f="${DURG_CALLER_PWD:-.}/$f"
+    [ -r "$f" ] || { echo "cannot read $f"; exit 1; }
+    dc exec -T app php artisan durg:intel import - < "$f" ;;
   wg-keys)         # 2.7.0: site_id,wg_pubkey for durg-cms-peers.sh on the WireGuard hub
     dc exec -T app php artisan durg:wg-keys ;;
   baseline)        # 2.7.0: expected DURG-FW release of the fleet (status board, durgctl sites)

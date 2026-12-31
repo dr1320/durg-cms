@@ -47,6 +47,9 @@ class PlanChanges
             return new JsonResponse(['success' => true, 'redirect' => $url, 'plan' => $plan->id]);
         }
         $request->session()->forget('success');
+        // the bulk page reports every firewall as pushed; only those left out of the plan matter now
+        $left = array_values(array_filter((array) $request->session()->get('bulk_results'), fn ($l) => ! str_ends_with((string) $l, 'Configuration pushed.')));
+        $request->session()->flash('bulk_results', $left);
 
         return redirect($url);
     }

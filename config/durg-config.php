@@ -15,6 +15,9 @@ return [
     // seconds a unit (build 144+) waits for the confirmation of a pushed change before it takes the change back
     'safe_seconds' => $int('DURG_SAFE_APPLY_SECONDS', 300, 120, 900),
 
+    // days after which the vulnerability pack is shown as old
+    'intel_stale_days' => $int('DURG_INTEL_STALE_DAYS', 30, 1, 365),
+
     // what DURG-CMS can do with a unit. tier: the enrollment tier it needs; write: it changes the unit;
     // needs: evidence from the unit; paths: the pages below firewall/{firewall}/ whose changes it covers.
     'capabilities' => [

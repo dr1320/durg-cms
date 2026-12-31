@@ -97,12 +97,6 @@ parameters:
 			path: ../app/Http/Controllers/FirewallIpBlockController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Http/Controllers/FirewallIpBlockController.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -359,18 +353,6 @@ parameters:
 			identifier: booleanAnd.leftAlwaysTrue
 			count: 1
 			path: ../app/Services/DurgHome.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\FirewallIpBlock\:\:\$firewall\.$#'
-			identifier: property.notFound
-			count: 1
-			path: ../app/Services/DurgIpBlocker.php
-
-		-
-			message: '#^Relation ''firewall'' is not found in App\\Models\\FirewallIpBlock model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: ../app/Services/DurgIpBlocker.php
 
 		-
 			message: '#^Call to an undefined method Symfony\\Component\\Mailer\\Transport\\Smtp\\Stream\\AbstractStream\:\:setStreamOptions\(\)\.$#'
