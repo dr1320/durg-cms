@@ -474,6 +474,10 @@ class SystemController extends Controller
 
     public function upgradeFirmware(Firewall $firewall)
     {
+        // 3.3: firmware needs a second person (decision 3); only lab units are updated from their own page
+        if (!$firewall->is_lab) {
+            return back()->with('error', __('Firmware is installed directly only on lab units. Use an update campaign (Updates: Update campaigns).'));
+        }
         try {
             $api = new \App\Services\FirewallApiService($firewall);
             $res = $api->upgradeFirmware();
@@ -492,22 +496,6 @@ class SystemController extends Controller
         } catch (\Exception $e) {
             return response()->json(['status' => 'error', 'log' => $e->getMessage()], 500);
         }
-    }
-
-    public function userManager(Firewall $firewall)
-    {
-        $api = new \App\Services\FirewallApiService($firewall);
-        $users = [];
-        $groups = [];
-
-        try {
-            $users = $api->getUsers()['data'] ?? [];
-            $groups = $api->getGroups()['data'] ?? [];
-        } catch (\Exception $e) {
-            // Log error
-        }
-
-        return view('system.user-manager', compact('firewall', 'users', 'groups'));
     }
 
     public function certificateManager(Firewall $firewall)

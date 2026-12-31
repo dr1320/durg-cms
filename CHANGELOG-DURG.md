@@ -46,12 +46,22 @@
   list and do not change the score. The FreeBSD base system is not covered.
 - **Block an address for a group or the fleet** (Exposure: Block an address): typed number of firewalls, reason and end time. It
   acts at once and is listed under Changes until somebody has reviewed it.
+- *System: Update* of a unit installs firmware only on lab units; the others need a campaign and a second person.
+- **Test lab** (`scripts/test-lab.sh`): DURG-CMS with three simulated firewalls on one computer, and end-to-end tests.
+- `scripts/build-offline-bundle.sh` works again without an offline store; `scripts/make-offline-source.sh` takes this repository as
+  its source.
 - The expected VPN connections of a unit are found again after its update to build 144, which names peers by their key.
 - **Two-person approval** for plans that change several firewalls or may affect the management connection. The approval
   belongs to exactly one content, expires with the plan (24 hours) and works once; nobody approves their own plan. A
   global administrator can override in an emergency with a written reason; overrides are logged and reviewed later.
 - **Management guard:** plans that touch the alias `durg_cms` or the IP block list, or that block the management tunnel
   or DURG-CMS itself, are refused.
+- **Packages updated** (48 in `composer.lock`, among them Laravel 12.78, Symfony 7.4.28 and Guzzle 7.19), because `composer audit`
+  reported 72 advisories.
+- after rc1: switching an outbound or a 1:1 NAT rule on or off emptied its other settings; only the switch is sent now. This
+  fault is older than 3.3. A new firewall rule can be moved; rules with the same number, or none, are numbered first.
+- after rc1: a unit that writes empty sections when it saves something no longer makes a waiting plan "stale".
+- after rc1: tables of Changes, Exposure and Update campaigns fit on a phone; the check image and the offline bundle build again.
 - Corrected with it: switching or moving a rule rewrote it from the list and lost settings the list does not show;
   editing an alias switched it on; an alias the firewall refused was reported as saved; a port or gateway emptied in the
   form stayed in the rule.
@@ -85,6 +95,14 @@
   2.10.7 -> 2.10.12, nesbot/carbon 3.15.1 -> 3.15.2, web-auth/webauthn-lib 5.3.17 -> 5.3.19; 36 packages in all
   (mostly Symfony patch releases), one new dependency (spomky-labs/aes-key-wrap). `composer audit`: no advisories.
   No code change. README and SECURITY-DURG.md describe the rc11/rc12 features and security changes.
+- after rc13: **Security updates** (31 December 2026): 48 PHP packages in `composer.lock`, among them Laravel 12.78.0, Symfony
+  7.4.28 / 8.1.16 / 8.2.3, Guzzle 7.19.2 and phpseclib 3.0.60, because `composer audit` reported 72 advisories.
+- after rc13: `build-offline-bundle.sh` and `make-offline-source.sh` build from this repository and its lock files. An offline
+  store made before this update holds the old packages: make a new one, or build on a connected machine without a store.
+- after rc13: GitHub checks both lock files for advisories on every change and every week, and proposes updates (Dependabot).
+- after rc13: **Switching an outbound or 1:1 NAT rule on or off emptied its other settings** (addresses, description) on the
+  unit. Only the switch is sent now, for port forwards too, and a refused switch is reported as an error. Check the rules
+  that were switched from DURG-CMS before this update.
 - rc12: **HA pairs** (lab test of a DURG-FW 142 HA pair; owner decisions of 12 December 2026):
   - **Pair link**: Status > CARP links a firewall with its HA partner (primary / secondary, same group; audited
     "ha.pair"). The header of every page of a paired unit shows "HA primary|secondary · MASTER|BACKUP".

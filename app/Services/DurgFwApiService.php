@@ -1138,17 +1138,34 @@ class DurgFwApiService
         $this->applyFirewallRules();
     }
 
-    /** 3.3: two rules of the same kind change places */
-    public function swapFirewallRules(array $a, array $b): void
+    /**
+     * 3.3: two neighbours in the list of one interface change places. Rules with the same number, or without one, get the next free
+     * number; all others keep theirs.
+     *
+     * @param  list<array>  $rules  the rules of the interface in the order of the list
+     */
+    public function moveFirewallRule(array $rules, int $from, int $to): void
     {
-        if (($a['prio_group'] ?? '') !== ($b['prio_group'] ?? '')) {
+        if (($rules[$from]['prio_group'] ?? '') !== ($rules[$to]['prio_group'] ?? '')) {
             throw new \RuntimeException('floating, group and interface rules are applied in this order and cannot change places');
         }
-        if ((string) $a['sequence'] === '' || (string) $a['sequence'] === (string) $b['sequence']) {
-            throw new \RuntimeException('both rules have the same number; sort them on the firewall once');
+        $group = array_values(array_filter($rules, fn ($r) => ($r['prio_group'] ?? '') === ($rules[$from]['prio_group'] ?? '') && empty($r['is_automatic'])));
+        $numbers = array_map(fn ($r) => (int) ($r['sequence'] ?? 0), $group);
+        $a = array_search($rules[$from]['id'], array_column($group, 'id'), true);
+        $b = array_search($rules[$to]['id'], array_column($group, 'id'), true);
+        if ($a === false || $b === false) {
+            throw new \RuntimeException('automatic rules cannot be moved');
         }
-        foreach ([[$a['id'], $b['sequence']], [$b['id'], $a['sequence']]] as [$uuid, $n]) {
-            $this->checkDurgFwResult($this->post("/api/firewall/filter/setRule/{$uuid}", ['rule' => ['sequence' => (string) $n]]), 'Failed to move the rule');
+        [$group[$a], $group[$b]] = [$group[$b], $group[$a]];
+        $last = 0;
+        foreach ($group as $n => $rule) {
+            $last = max($numbers[$n], $last + 1);
+            if ($last > 999999) {
+                throw new \RuntimeException('no free rule number; sort the rules on the firewall once');
+            }
+            if ((string) ($rule['sequence'] ?? '') !== (string) $last) {
+                $this->checkDurgFwResult($this->post("/api/firewall/filter/setRule/{$rule['id']}", ['rule' => ['sequence' => (string) $last]]), 'Failed to move the rule');
+            }
         }
         $this->applyFirewallRules();
     }
@@ -1315,32 +1332,11 @@ class DurgFwApiService
         $tag = 'nat_' . str_replace('-', '', $uuid);
 
         // Handle single-field toggle/update
-        if (count($data) === 1 && isset($data['disabled'])) {
+        if (array_keys(array_diff_key($data, ['id' => 1])) === ['disabled']) {
+            // 3.3: only the switch; every other setting of the rule stays as it is on the unit
             $existing = $this->get("/api/firewall/d_nat/getRule/{$uuid}")['rule'] ?? [];
-            $payload = [
-                'rule' => [
-                    'disabled' => !empty($data['disabled']) ? '1' : '0',
-                    'interface' => is_array($existing['interface'] ?? null) ? ($this->getSelectedOption($existing['interface']) ?: 'wan') : ($existing['interface'] ?? 'wan'),
-                    'ipprotocol' => is_array($existing['ipprotocol'] ?? null) ? ($this->getSelectedOption($existing['ipprotocol']) ?: 'inet') : ($existing['ipprotocol'] ?? 'inet'),
-                    'protocol' => is_array($existing['protocol'] ?? null) ? ($this->getSelectedOption($existing['protocol']) ?: 'tcp') : ($existing['protocol'] ?? 'tcp'),
-                    'source' => [
-                        'network' => $existing['source']['network'] ?? 'any',
-                        'port' => $existing['source']['port'] ?? '',
-                        'not' => $existing['source']['not'] ?? '0',
-                    ],
-                    'destination' => [
-                        'network' => $existing['destination']['network'] ?? 'wanip',
-                        'port' => $existing['destination']['port'] ?? '',
-                        'not' => $existing['destination']['not'] ?? '0',
-                    ],
-                    'target' => $existing['target'] ?? '',
-                    'local-port' => $existing['local-port'] ?? '',
-                    'descr' => $existing['descr'] ?? '',
-                    'natreflection' => is_array($existing['natreflection'] ?? null) ? ($this->getSelectedOption($existing['natreflection']) ?: '') : ($existing['natreflection'] ?? ''),
-                    'pass' => is_array($existing['pass'] ?? null) ? ($this->getSelectedOption($existing['pass']) ?: '') : ($existing['pass'] ?? ''),
-                ]
-            ];
-            $res = $this->post("/api/firewall/d_nat/setRule/{$uuid}", $payload);
+            $res = $this->post("/api/firewall/d_nat/toggleRule/{$uuid}/" . (! empty($data['disabled']) ? '1' : '0'));
+            self::assertSaved($res, 'Failed to switch the NAT rule');
             try { $this->post('/api/firewall/d_nat/apply'); } catch (\Throwable $e) {}
 
             // Synchronize associated filter rule if exists
@@ -1703,26 +1699,10 @@ class DurgFwApiService
             }
         }
 
-        if (count($data) === 1 && isset($data['disabled'])) {
-            $existing = $this->get("/api/firewall/source_nat/getRule/{$uuid}")['rule'] ?? [];
-            $payload = [
-                'rule' => [
-                    'enabled' => !empty($data['disabled']) ? '0' : '1',
-                    'nonat' => $existing['nonat'] ?? '0',
-                    'interface' => is_array($existing['interface'] ?? null) ? ($this->getSelectedOption($existing['interface']) ?: 'wan') : ($existing['interface'] ?? 'wan'),
-                    'ipprotocol' => is_array($existing['ipprotocol'] ?? null) ? ($this->getSelectedOption($existing['ipprotocol']) ?: 'inet') : ($existing['ipprotocol'] ?? 'inet'),
-                    'protocol' => is_array($existing['protocol'] ?? null) ? ($this->getSelectedOption($existing['protocol']) ?: '') : ($existing['protocol'] ?? ''),
-                    'source_net' => $existing['source_net'] ?? 'any',
-                    'source_port' => $existing['source_port'] ?? '',
-                    'destination_net' => $existing['destination_net'] ?? 'any',
-                    'destination_port' => $existing['destination_port'] ?? '',
-                    'target' => $existing['target'] ?? '',
-                    'target_port' => $existing['target_port'] ?? '',
-                    'staticnatport' => $existing['staticnatport'] ?? '0',
-                    'description' => $existing['description'] ?? '',
-                ]
-            ];
-            $res = $this->post("/api/firewall/source_nat/setRule/{$uuid}", $payload);
+        if (array_keys(array_diff_key($data, ['id' => 1])) === ['disabled']) {
+            // 3.3: only the switch; every other setting of the rule stays as it is on the unit
+            $res = $this->post("/api/firewall/source_nat/toggleRule/{$uuid}/" . (empty($data['disabled']) ? '1' : '0'));
+            self::assertSaved($res, 'Failed to switch the NAT rule');
             try { $this->post('/api/firewall/source_nat/apply'); } catch (\Throwable $e) {}
             return ['status' => 200, 'data' => $res];
         }
@@ -1858,21 +1838,10 @@ class DurgFwApiService
             }
         }
 
-        if (count($data) === 1 && isset($data['disabled'])) {
-            $existing = $this->get("/api/firewall/one_to_one/getRule/{$uuid}")['rule'] ?? [];
-            $payload = [
-                'rule' => [
-                    'enabled' => !empty($data['disabled']) ? '0' : '1',
-                    'interface' => is_array($existing['interface'] ?? null) ? ($this->getSelectedOption($existing['interface']) ?: 'wan') : ($existing['interface'] ?? 'wan'),
-                    'type' => is_array($existing['type'] ?? null) ? ($this->getSelectedOption($existing['type']) ?: 'binat') : ($existing['type'] ?? 'binat'),
-                    'external' => $existing['external'] ?? '',
-                    'source_net' => $existing['source_net'] ?? 'any',
-                    'destination_net' => $existing['destination_net'] ?? 'any',
-                    'description' => $existing['description'] ?? '',
-                    'natreflection' => is_array($existing['natreflection'] ?? null) ? ($this->getSelectedOption($existing['natreflection']) ?: '') : ($existing['natreflection'] ?? ''),
-                ]
-            ];
-            $res = $this->post("/api/firewall/one_to_one/setRule/{$uuid}", $payload);
+        if (array_keys(array_diff_key($data, ['id' => 1])) === ['disabled']) {
+            // 3.3: only the switch; every other setting of the rule stays as it is on the unit
+            $res = $this->post("/api/firewall/one_to_one/toggleRule/{$uuid}/" . (empty($data['disabled']) ? '1' : '0'));
+            self::assertSaved($res, 'Failed to switch the NAT rule');
             try { $this->post('/api/firewall/one_to_one/apply'); } catch (\Throwable $e) {}
             return ['status' => 200, 'data' => $res];
         }

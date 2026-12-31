@@ -224,7 +224,7 @@ class FirmwarePackageManagerDurgFwTest extends TestCase
         $updateResp->assertSee('2.7.6');
         $updateResp->assertSee('2.7.7');
         $updateResp->assertSee('Security Audit');
-        $updateResp->assertSee('Upgrade Firmware');
+        $updateResp->assertDontSee('Upgrade Firmware');        // 3.3: only on lab units
         $updateResp->assertSee('Console Output');
 
         // Check updates action
@@ -238,6 +238,8 @@ class FirmwarePackageManagerDurgFwTest extends TestCase
         $auditResp->assertSessionHas('success');
 
         // Upgrade firmware action
+        $this->post(route('system.update.upgrade', $fw))->assertSessionHas('error');       // 3.3: not a lab unit
+        $fw->forceFill(['is_lab' => true])->save();
         $upgradeResp = $this->post(route('system.update.upgrade', $fw));
         $upgradeResp->assertRedirect();
         $upgradeResp->assertSessionHas('success');

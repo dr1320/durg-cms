@@ -3,6 +3,12 @@ ARG PHP_VERSION=8.5
 FROM php:${PHP_VERSION}-cli-alpine
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions bcmath gd intl pcntl zip \
- && apk add --no-cache bash coreutils curl findutils git gitleaks nodejs npm openssl python3 shellcheck tar
+ && apk add --no-cache bash coreutils curl findutils git nodejs npm openssl python3 shellcheck tar
+# Alpine has no gitleaks package any more: the release, with the same checksum as scripts/check.sh --fetch-tools. On other
+# processors its two checks are NOT RUN.
+RUN if [ "$(uname -m)" = x86_64 ]; then \
+      curl -fsSL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz \
+      && echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  /tmp/gitleaks.tgz" | sha256sum -c - \
+      && tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks && rm /tmp/gitleaks.tgz; fi
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN echo 'memory_limit=2G' > /usr/local/etc/php/conf.d/checks.ini

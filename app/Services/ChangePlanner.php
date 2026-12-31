@@ -61,8 +61,13 @@ class ChangePlanner
         $r = [];
         foreach ($config['items'] as $id => $i) {
             if (in_array($i['section'], self::SCOPE, true) && ($i['fields']['name'] ?? '') !== DurgIpBlocker::ALIAS) {
-                ksort($i['fields']);
-                $r[$id] = $i['fields'];
+                // a unit writes empty sections when it saves something else: not a change
+                $f = $i['model'] || $i['settings'] ? array_filter($i['fields'], fn ($v) => $v !== '') : $i['fields'];
+                if ($i['settings'] && ! $f) {
+                    continue;
+                }
+                ksort($f);
+                $r[$id] = $f;
             }
         }
         ksort($r);
