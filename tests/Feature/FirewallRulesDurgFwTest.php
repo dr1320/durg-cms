@@ -73,8 +73,9 @@ class FirewallRulesDurgFwTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson(['success' => true]);
 
-        $this->assertNotNull($recordedPayload);
-        $rule = $recordedPayload['rule'] ?? [];
+        // 3.3: the rule is planned, not sent (ChangePlanTest covers the push)
+        $this->assertNull($recordedPayload);
+        $rule = \App\Models\ChangePlanTarget::firstOrFail()->operations[0]['fields'];
         $this->assertEquals('wan', $rule['interface']);
         $this->assertEquals('pass', $rule['action']);
         $this->assertEquals('tcp', $rule['protocol']);
@@ -87,7 +88,7 @@ class FirewallRulesDurgFwTest extends TestCase
         $this->assertEquals('1', $rule['log']);
         $this->assertEquals('Allow Web to WAN IP', $rule['description']);
 
-        $this->assertTrue($fw->fresh()->is_dirty);
+        $this->assertFalse((bool) $fw->fresh()->is_dirty);
     }
 
     public function test_opnsense_rule_store_validation_failure_surfaces_error()
@@ -121,20 +122,8 @@ class FirewallRulesDurgFwTest extends TestCase
             ], 200),
         ]);
 
-        $response = $this->actingAs($admin)->postJson("/firewall/{$fw->netgate_id}/firewall/rules", [
-            'interface' => 'wan',
-            'type' => 'pass',
-            'protocol' => 'tcp',
-            'source_type' => 'any',
-            'destination_type' => 'any',
-            'destination_port_from' => 'invalid_port',
-            'descr' => 'Failing Rule',
-        ]);
-
-        $response->assertStatus(422);
-        $response->assertJsonFragment([
-            'error' => 'DURG-FW rule error: rule.destination_port: Please specify a valid portnumber, name, alias or range.',
-        ]);
+        $this->expectExceptionMessage('DURG-FW rule error: rule.destination_port: Please specify a valid portnumber, name, alias or range.');
+        (new \App\Services\DurgFwApiService($fw))->createFirewallRule(['interface' => 'wan', 'type' => 'pass', 'protocol' => 'tcp', 'source' => 'any', 'destination' => 'any', 'destination_port' => 'invalid_port']);
     }
 
     public function test_opnsense_rules_index_displays_ports_and_gateway()

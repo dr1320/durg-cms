@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(\App\Http\Middleware\EnsureSystemIsSetup::class);
+        $middleware->appendToGroup('web', \App\Http\Middleware\PlanChanges::class);   // 3.3
         $middleware->alias([
             'deny.readonly' => \App\Http\Middleware\DenyReadOnly::class,
         ]);

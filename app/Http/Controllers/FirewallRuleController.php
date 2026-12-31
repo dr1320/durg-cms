@@ -145,7 +145,7 @@ class FirewallRuleController extends Controller
             }
 
             // Update the rule at the specific index
-            $response = $api->updateFirewallRule($index, $data);
+            $response = $api->updateFirewallRule($tracker, $data);
 
             $firewall->update(['is_dirty' => true]);
 
@@ -175,7 +175,7 @@ class FirewallRuleController extends Controller
                 return back()->with('error', 'Rule not found.');
             }
 
-            $api->deleteFirewallRule($index);
+            $api->deleteFirewallRule($tracker);
             $firewall->update(['is_dirty' => true]);
 
             $interface = $request->input('interface', 'wan');
@@ -213,33 +213,13 @@ class FirewallRuleController extends Controller
                 }
             }
 
-            if ($action === 'delete') {
-                // Sort indices in descending order to avoid shifting issues when deleting
-                arsort($trackerToIndex);
-
-                foreach ($trackerToIndex as $tracker => $index) {
-                    $api->deleteFirewallRule($index);
+            foreach ($trackerToIndex as $tracker => $index) {
+                if ($action === 'delete') {
+                    $api->deleteFirewallRule($rules[$index]['id']);
                     $count++;
-                }
-            } elseif ($action === 'enable' || $action === 'disable') {
-                foreach ($trackerToIndex as $tracker => $index) {
-                    $ruleData = $rules[$index];
-
-                    if ($action === 'enable') {
-                        // Enable if disabled is true
-                        if (isset($ruleData['disabled']) && $ruleData['disabled'] === true) {
-                            $ruleData['disabled'] = false;
-                            $api->updateFirewallRule($index, $ruleData);
-                            $count++;
-                        }
-                    } else { // disable
-                        // Disable if disabled is not set or false
-                        if (!isset($ruleData['disabled']) || $ruleData['disabled'] === false) {
-                            $ruleData['disabled'] = true;
-                            $api->updateFirewallRule($index, $ruleData);
-                            $count++;
-                        }
-                    }
+                } elseif (! empty($rules[$index]['disabled']) === ($action === 'enable')) {
+                    $api->switchFirewallRule($rules[$index]['id'], $action === 'enable');
+                    $count++;
                 }
             }
 
@@ -317,33 +297,7 @@ class FirewallRuleController extends Controller
 
             $targetGlobalIndex = $filteredIndices[$targetPos];
 
-            // Swap data
-            $sourceData = $rules[$globalIndex];
-            $targetData = $rules[$targetGlobalIndex];
-
-            // Remove immutable metadata fields to prevent API errors
-            $immutableFields = [
-                'tracker',
-                'created',
-                'updated',
-                'created_time',
-                'created_username',
-                'created_by',
-                'updated_time',
-                'updated_username',
-                'updated_by'
-            ];
-
-            foreach ($immutableFields as $field) {
-                unset($sourceData[$field]);
-                unset($targetData[$field]);
-            }
-
-            // Update source index with target data
-            $api->updateFirewallRule($globalIndex, $targetData);
-
-            // Update target index with source data
-            $api->updateFirewallRule($targetGlobalIndex, $sourceData);
+            $api->swapFirewallRules($rules[$globalIndex], $rules[$targetGlobalIndex]);
 
             $firewall->update(['is_dirty' => true]);
 
@@ -481,15 +435,7 @@ class FirewallRuleController extends Controller
             $rules = $rulesResponse['data'] ?? [];
             $ruleData = $rules[$index];
 
-            // Determine new state (strict boolean)
-            $isCurrentlyDisabled = !empty($ruleData['disabled']);
-            $newState = !$isCurrentlyDisabled;
-
-            // Update local data
-            $ruleData['disabled'] = $newState;
-
-            // Update the rule at the specific index
-            $api->updateFirewallRule($index, $ruleData);
+            $api->switchFirewallRule($ruleData['id'], ! empty($ruleData['disabled']));
 
             $firewall->update(['is_dirty' => true]);
 

@@ -20,6 +20,19 @@
   is still open afterwards is mailed then.
 - **New alerts:** an expected VPN connection is down (chosen on the alerts page of a firewall), a gateway with 20 % loss
   or 500 ms delay, and a security summary that has not arrived for an hour although the unit answers.
+- **Change plans.** Adding, editing, moving, switching or deleting aliases, firewall rules and NAT rules, one by one or
+  for many firewalls, no longer reaches the firewall at once. The change becomes a plan with the exact differences; "Push"
+  takes a fresh backup, refuses when these settings changed in the meantime, sends only what differs, reloads the filter
+  once and reads the result back. When the firewall refuses an entry, the ones already sent are taken back. There is no
+  automatic rollback for a lost connection until the unit runs build 144.
+- **Two-person approval** for plans that change several firewalls or may affect the management connection. The approval
+  belongs to exactly one content, expires with the plan (24 hours) and works once; nobody approves their own plan. A
+  global administrator can override in an emergency with a written reason; overrides are logged and reviewed later.
+- **Management guard:** plans that touch the alias `durg_cms` or the IP block list, or that block the management tunnel
+  or DURG-CMS itself, are refused.
+- Corrected with it: switching or moving a rule rewrote it from the list and lost settings the list does not show;
+  editing an alias switched it on; an alias the firewall refused was reported as saved; a port or gateway emptied in the
+  form stayed in the rule.
 - A backup that fails because the unit does not answer is now recorded as failed; it stayed at "running" before.
 - Going back to 3.2 after this update: 3.2 cannot read the encrypted versions and makes a new backup.
 

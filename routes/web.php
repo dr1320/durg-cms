@@ -121,6 +121,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // DURG-CMS 2.9.0: acknowledge a dashboard alert (not for read-only users; tenant checked in the controller)
     Route::post('/alerts/{alert}/acknowledge', [App\Http\Controllers\FirewallAlertController::class, 'acknowledge'])
         ->middleware(['deny.readonly', 'throttle:60,1'])->name('alerts.acknowledge');
+    // DURG-CMS 3.3: change plans (tenant checked in the controller)
+    Route::prefix('changes')->name('changes.')->group(function () {
+        Route::get('/', [App\Http\Controllers\ChangePlanController::class, 'index'])->name('index');
+        Route::get('/{plan}', [App\Http\Controllers\ChangePlanController::class, 'show'])->whereNumber('plan')->name('show');
+        Route::post('/{plan}/decide', [App\Http\Controllers\ChangePlanController::class, 'decide'])->whereNumber('plan')->middleware(App\Http\Middleware\CheckRole::class . ':admin')->name('decide');
+        Route::post('/{plan}/push', [App\Http\Controllers\ChangePlanController::class, 'push'])->whereNumber('plan')->middleware('deny.readonly')->name('push');
+        Route::post('/{plan}/cancel', [App\Http\Controllers\ChangePlanController::class, 'cancel'])->whereNumber('plan')->middleware('deny.readonly')->name('cancel');
+        Route::post('/overrides/{approval}/review', [App\Http\Controllers\ChangePlanController::class, 'review'])->whereNumber('approval')->middleware(App\Http\Middleware\CheckRole::class . ':global_admin')->name('review');
+    });
     // DURG-CMS 3.3: VPN connections that must be up, and maintenance windows
     Route::post('/firewall/{firewall}/vpn-expected', [App\Http\Controllers\MaintenanceController::class, 'expect'])
         ->middleware([App\Http\Middleware\EnsureTenantScope::class, App\Http\Middleware\CheckRole::class . ':admin'])->name('firewall.vpn-expected');

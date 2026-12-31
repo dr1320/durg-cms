@@ -459,7 +459,7 @@
                         @endif
 
                         <div class="mt-6 flex items-center gap-3">
-                            <x-primary-button>{{ __('Push to Firewalls') }}</x-primary-button>
+                            <x-primary-button>{{ __(in_array($type, ["alias", "nat", "rule"], true) ? "Make change plan" : "Push to Firewalls") }}</x-primary-button>
                             <a href="{{ route('firewalls.index') }}">
                                 <x-secondary-button type="button">{{ __('Cancel') }}</x-secondary-button>
                             </a>

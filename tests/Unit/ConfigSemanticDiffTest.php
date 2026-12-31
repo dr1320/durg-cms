@@ -40,6 +40,7 @@ class ConfigSemanticDiffTest extends TestCase
         $y = str_replace('persisted_at="1.00"', 'persisted_at="2.00"', $y);
         // a model writes fields it did not write before, empty or 0
         $y = $this->replace('<log>0</log>', '<nosync>0</nosync><statetimeout/>', $y);
+        $y = $this->replace('"time":"1.0"', '"time":"2.0"', $y);
         // other order of the elements
         $y = $this->replace('<if>igb1</if><tag>10</tag>', '<tag>10</tag><if>igb1</if>', $y);
         // an entry receives its uuid
