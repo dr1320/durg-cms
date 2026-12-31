@@ -43,9 +43,8 @@ for item in docker offline branding security deps SECURITY-DURG.md \
   [ -e "$KIT/$item" ] && { rm -rf "./$item"; cp -a "$KIT/$item" ./; }
 done
 mkdir -p scripts sites; cp -a "$KIT/scripts/." scripts/
-for f in README.md site-check.sh enroll-keygen.sh enroll-import.sh sites.csv.example baseline.txt.example \
+for f in README.md site-check.sh enroll-keygen.sh sites.csv.example \
          privilege-probes.txt durg-cms-privileges.csv durg-cms-privileges.md; do cp -a "$KIT/sites/$f" sites/; done
-mkdir -p sites/keys && cp -a "$KIT/sites/keys/README.txt" sites/keys/
 
 say "2/7 Kit patches (branding, DURG-FW compatibility, look, security, dependency updates)"
 bash scripts/rebrand.sh --apply >/dev/null

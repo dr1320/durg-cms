@@ -124,7 +124,7 @@ install -d -m 0755 "$DEST/sites" "$DEST/sites/certs" "$DEST/sites/reports"
 install -m 0755 "$BUNDLE/sites/site-check.sh" "$DEST/sites/site-check.sh"
 install -m 0755 "$BUNDLE/sites/enroll-keygen.sh" "$DEST/sites/enroll-keygen.sh"
 rm -f "$DEST/sites/enroll-import.sh"   # 2.7.0: durgctl enroll-import imports into DURG-CMS itself
-for f in privilege-probes.txt durg-cms-privileges.csv durg-cms-privileges.md README.md; do
+for f in sites.csv.example privilege-probes.txt durg-cms-privileges.csv durg-cms-privileges.md README.md; do
   install -m 0644 "$BUNDLE/sites/$f" "$DEST/sites/$f"
 done
 # 2.7.0: API keys live only in DURG-CMS; key files from older versions are no longer used

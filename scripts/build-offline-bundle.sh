@@ -92,7 +92,7 @@ cp scripts/durg-secctl.sh scripts/security-env.sh "$OUT/"
 [ -f SECURITY-DURG.md ] && cp SECURITY-DURG.md "$OUT/"
 cp NOTICE "$OUT/"; [ -f LICENSE ] && cp LICENSE "$OUT/"
 mkdir -p "$OUT/sites" "$OUT/branding"
-cp sites/site-check.sh sites/enroll-keygen.sh sites/privilege-probes.txt \
+cp sites/site-check.sh sites/enroll-keygen.sh sites/sites.csv.example sites/privilege-probes.txt \
    sites/durg-cms-privileges.csv sites/durg-cms-privileges.md sites/README.md "$OUT/sites/"
 cp branding/*.svg branding/BRAND.md "$OUT/branding/"
 # Target .env template = Docker template + any extra upstream keys

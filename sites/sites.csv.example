@@ -1,0 +1,6 @@
+# Example only: copy to sites.csv and replace every value. Documentation addresses (RFC 5737), no real sites.
+# "durgctl sites" does not need this file: it exports the enrolled firewalls from DURG-CMS.
+# api_user_expires is YYYY-MM-DD; site_type is closed or isolated; no commas inside a field.
+site_id,name,location,mgmt_url,api_user_expires,hostname,tunnel_ip,site_type
+br001,Branch 001,Example City,https://192.0.2.11,2027-12-31,br001.example,192.0.2.11,closed
+br002,Branch 002,Example Town,https://192.0.2.12,2028-06-30,br002.example,192.0.2.12,isolated
