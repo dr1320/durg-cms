@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * DURG-CMS 3.2: a time-limited block of one source address on one unit, made from an alert.
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 class FirewallIpBlock extends Model
 {
     protected $fillable = [
-        'firewall_id', 'alert_id', 'ip', 'hours', 'comment', 'created_by', 'expires_at',
+        'firewall_id', 'alert_id', 'fleet_block_id', 'ip', 'hours', 'comment', 'created_by', 'expires_at',
         'removed_at', 'removed_by', 'removed_reason', 'last_error',
     ];
 
@@ -22,7 +23,8 @@ class FirewallIpBlock extends Model
         'removed_at' => 'datetime',
     ];
 
-    public function firewall()
+    /** @return BelongsTo<Firewall, $this> */
+    public function firewall(): BelongsTo
     {
         return $this->belongsTo(Firewall::class);
     }

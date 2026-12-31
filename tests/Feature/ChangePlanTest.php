@@ -240,6 +240,7 @@ class ChangePlanTest extends TestCase
         $p = $this->bulk([$this->fw, $fw2]);
         $this->assertSame('ready', $p->status);
         $this->assertSame('PUSH TO 2 FIREWALLS', $p->phrase());
+        $this->get(route('changes.show', $p))->assertOk()->assertDontSee('Configuration pushed');
         $decide = fn (User $u, string $d, array $more = []) => $this->actingAs($u)->post(route('changes.decide', $p), $more + ['decision' => $d, 'hash' => $p->hash]);
 
         $this->push($p)->assertSessionHas('error');                          // not approved

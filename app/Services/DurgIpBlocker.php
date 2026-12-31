@@ -100,6 +100,15 @@ class DurgIpBlocker
         if (!in_array($ip, self::candidates($alert), true)) {
             throw new \RuntimeException('Only an address named by this alert can be blocked from it.');
         }
+        return $this->place($fw, $ip, $hours, $user, $alert, $comment);
+    }
+
+    /** 3.3: the block itself, from an alert or for a group or the fleet (FleetBlocker) */
+    public function place(Firewall $fw, string $ip, int $hours, User $user, ?FirewallAlert $alert = null, ?string $comment = null, ?\App\Models\FleetBlock $fleet = null): FirewallIpBlock
+    {
+        if ($fw->isMonitorTier()) {
+            throw new \RuntimeException('This unit is enrolled in the read-only monitor tier; DURG-CMS cannot change it.');
+        }
         if ($why = $this->refusal($fw, $ip)) {
             throw new \RuntimeException($why);
         }
@@ -110,20 +119,25 @@ class DurgIpBlocker
             throw new \RuntimeException('Too many active blocks on this unit; remove some first.');
         }
 
+        // a longer block stays as long as it was
+        $end = now()->addHours($hours);
+        if ($fleet && $active && $active->expires_at->gt($end)) {
+            return $active;
+        }
         if ($fw->offers('block')) {
             $this->onUnit($fw, 'add', ['address' => $ip, 'seconds' => $hours * 3600]);
         } else {
             $this->syncUnit($fw, extra: $ip);
         }
 
-        $data = ['alert_id' => $alert->id, 'hours' => $hours, 'comment' => $comment, 'created_by' => $user->id,
-            'expires_at' => now()->addHours($hours), 'last_error' => null];
+        $data = ['alert_id' => $alert?->id, 'fleet_block_id' => $fleet?->id, 'hours' => $hours, 'comment' => $comment, 'created_by' => $user->id,
+            'expires_at' => $end, 'last_error' => null];
         $block = $active
             ? tap($active)->update($data)
             : FirewallIpBlock::create($data + ['firewall_id' => $fw->id, 'ip' => $ip]);
 
         DurgAudit::log($active ? 'ip.block.extend' : 'ip.block', ['firewall' => $fw->name, 'ip' => $ip, 'hours' => $hours,
-            'expires' => $block->expires_at->toIso8601String(), 'alert' => $alert->id, 'comment' => $comment]);
+            'expires' => $block->expires_at->toIso8601String(), 'alert' => $alert?->id, 'fleet_block' => $fleet?->id, 'comment' => $comment]);
         return $block;
     }
 
@@ -145,7 +159,7 @@ class DurgIpBlocker
             }
         } catch (\Throwable $e) {
             $block->update(['last_error' => mb_substr($e->getMessage(), 0, 500)]);
-            DurgAudit::log('ip.unblock.failed', ['firewall' => $fw?->name, 'ip' => $block->ip, 'reason' => $reason, 'error' => mb_substr($e->getMessage(), 0, 200)]);
+            DurgAudit::log('ip.unblock.failed', ['firewall' => $fw->name, 'ip' => $block->ip, 'reason' => $reason, 'error' => mb_substr($e->getMessage(), 0, 200)]);
             throw $e;
         }
         $block->update(['removed_at' => now(), 'removed_by' => $user?->id, 'removed_reason' => $reason, 'last_error' => null]);
@@ -198,7 +212,8 @@ class DurgIpBlocker
         $failed = 0;
         foreach (FirewallIpBlock::active()->where('expires_at', '<=', now())->with('firewall')->get() as $b) {
             try {
-                $this->remove($b, 'expired');
+                // released by a person while the unit did not answer: it has to be told, its own end is later
+                $this->remove($b, $b->removed_reason ?? 'expired');
                 $done++;
             } catch (\Throwable $e) {
                 $failed++;

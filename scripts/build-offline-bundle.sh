@@ -89,6 +89,7 @@ fi
 echo "== 6/6 Assemble bundle"
 cp offline/compose.yml offline/Caddyfile offline/install.sh offline/durgctl.sh offline/tls-cert.sh offline/README-OFFLINE.md "$OUT/"
 cp scripts/durg-secctl.sh scripts/security-env.sh "$OUT/"
+cp scripts/durg-intelpack.sh "$OUT/"
 [ -f SECURITY-DURG.md ] && cp SECURITY-DURG.md "$OUT/"
 cp NOTICE "$OUT/"; [ -f LICENSE ] && cp LICENSE "$OUT/"
 mkdir -p "$OUT/sites" "$OUT/branding"
