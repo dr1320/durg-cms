@@ -46,6 +46,10 @@
   list and do not change the score. The FreeBSD base system is not covered.
 - **Block an address for a group or the fleet** (Exposure: Block an address): typed number of firewalls, reason and end time. It
   acts at once and is listed under Changes until somebody has reviewed it.
+- *System: Update* of a unit installs firmware only on lab units; the others need a campaign and a second person.
+- **Test lab** (`scripts/test-lab.sh`): DURG-CMS with three simulated firewalls on one computer, and end-to-end tests.
+- `scripts/build-offline-bundle.sh` works again without an offline store; `scripts/make-offline-source.sh` takes this repository as
+  its source.
 - The expected VPN connections of a unit are found again after its update to build 144, which names peers by their key.
 - **Two-person approval** for plans that change several firewalls or may affect the management connection. The approval
   belongs to exactly one content, expires with the plan (24 hours) and works once; nobody approves their own plan. A
