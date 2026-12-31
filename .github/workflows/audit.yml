@@ -1,0 +1,32 @@
+name: Security audit
+
+# Fails when a package in composer.lock or package-lock.json has a published advisory. The weekly run finds advisories that
+# appear while nobody changes the code.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Published advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+      - name: PHP packages
+        run: composer audit --locked --abandoned=ignore
+      - name: Node packages
+        if: always()
+        run: npm audit --package-lock-only

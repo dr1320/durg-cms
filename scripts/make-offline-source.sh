@@ -5,7 +5,7 @@
 #   bash scripts/make-offline-source.sh <store-dir> [--repo URL|PATH] [--ref COMMIT]
 #
 # The store holds:
-#   source/          AdmixCentral at --ref (default c934fb3) as a git repository, with this
+#   source/          this repository at HEAD (or --repo at --ref) as a git repository, with this
 #                    kit copied in and every kit patch applied and committed (branch durg-cms)
 #   deps/            vendor.tar.gz (composer, no dev), node_modules.tar.gz (npm, Alpine/musl),
 #                    browser/*.tgz (SweetAlert2), AUDIT-php.txt, AUDIT-npm.txt
@@ -26,6 +26,8 @@ DOCKER_VERSION="${DOCKER_VERSION:-27.5.1}"; COMPOSE_VERSION="${COMPOSE_VERSION:-
 NODE_IMAGE="${NODE_IMAGE:-node:22-alpine}"; NGINX_IMAGE="${NGINX_IMAGE:-nginx:1.27-alpine}"
 PHP_SERIES="${PHP_SERIES:-8.5}"; PHP_MIN_VERSION="${PHP_MIN_VERSION:-8.5.12}"
 KITVER="$(sed -n 's/^## \([0-9][0-9.]*\) .*/\1/p' "$KIT/CHANGELOG-DURG.md" | head -1)"   # 2.8.1: the online kit (durg-setup.sh) is retired
+# 3.3: in a DURG-CMS repository the source is this repository (HEAD), not the project it started from
+FORK=0; [ -f "$KIT/artisan" ] && [ "$REPO" = "https://github.com/a-d-m-x/admixcentral.git" ] && { FORK=1; REPO="$KIT"; REF="$(git -C "$KIT" rev-parse HEAD)"; }
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 for t in docker git python3 openssl curl tar gzip sha256sum; do command -v "$t" >/dev/null || { echo "$t is required"; exit 1; }; done
 [ -e "$OUT" ] && [ -n "$(ls -A "$OUT" 2>/dev/null)" ] && { echo "$OUT exists and is not empty"; exit 1; }
@@ -47,7 +49,7 @@ for f in README.md site-check.sh enroll-keygen.sh sites.csv.example \
          privilege-probes.txt durg-cms-privileges.csv durg-cms-privileges.md; do cp -a "$KIT/sites/$f" sites/; done
 
 say "2/7 Kit patches (branding, DURG-FW compatibility, look, security, dependency updates)"
-bash scripts/rebrand.sh --apply >/dev/null
+[ "$FORK" = 1 ] || bash scripts/rebrand.sh --apply >/dev/null
 bash scripts/apply-branding.sh --apply >/dev/null
 # 2.8.0: only the security layer; durg-fw-compat/look are retired (DURG-FW-only fork). A new store starts
 # from the previous store's source/ (git), not from upstream.
@@ -55,7 +57,7 @@ bash scripts/durg-security.sh --apply | tail -1
 bash scripts/durg-deps.sh --apply
 grep -q "trustProxies(at: \['10.0.0.0/8'" bootstrap/app.php && sed -i "/trustProxies(at: \['10.0.0.0\/8'/d" bootstrap/app.php
 git add -A
-git -c user.name="DURG-CMS kit" -c user.email="durg-cms-kit@localhost" commit --quiet \
+git -c user.name="DURG-CMS kit" -c user.email="durg-cms-kit@localhost" commit --quiet --allow-empty \
   -m "DURG-CMS kit ${KITVER}: branding, DURG-FW compatibility and look, security layer, dependency updates"
 git log --oneline -1
 
@@ -70,7 +72,7 @@ head -3 "$OUT/deps/AUDIT-php.txt"
 
 say "4/7 npm packages (Alpine/musl, for the Vite build) and browser libraries"
 docker run --rm -v "$OUT/source:/app:ro" -v "$STAGE:/out" -w /tmp "$NODE_IMAGE" sh -c '
-  cp /app/package.json /app/package-lock.json . &&
+  cp /app/package.json /app/package-lock.json /app/.npmrc . &&
   npm ci --no-audit --no-fund --loglevel=error &&
   { npm audit --omit=dev > /out/AUDIT-npm.txt 2>&1 || true; } &&
   tar -czf /out/node_modules.tar.gz node_modules &&
