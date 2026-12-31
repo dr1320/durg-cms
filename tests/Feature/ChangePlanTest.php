@@ -215,6 +215,7 @@ class ChangePlanTest extends TestCase
         // an unrelated change does not
         $p = $this->make();
         $this->box()->set('//system/domain', 'other.example');
+        $this->box()->find('//Firewall/Filter')->appendChild($this->box()->doc->createElement('npt'));       // an empty section
         $this->push($p);
         $this->assertSame('done', $p->fresh()->status);
     }
@@ -533,5 +534,42 @@ class ChangePlanTest extends TestCase
         $this->travel(20)->minutes();
         app(ChangePusher::class)->checkAgain($p->targets[0]);
         $this->assertSame('failed', $p->targets[0]->fresh()->status);
+    }
+
+    public function test_rules_with_the_same_number_or_none_can_be_moved(): void
+    {
+        [$b, $c] = ['40000000-0000-4000-8000-0000000000aa', '40000000-0000-4000-8000-0000000000bb'];
+        foreach ([[$b, '1'], [$c, '']] as [$id, $n]) {
+            $this->box()->find('//rules')->appendChild($this->box()->find('//rules/rule')->cloneNode(true))->setAttribute('uuid', $id);
+            $this->box()->set("//rules/rule[@uuid='{$id}']/sequence", $n);
+        }
+        $this->actingAs($this->admin)->post(route('firewall.rules.move', [$this->fw, $c]), ['direction' => 'up', 'interface' => 'lan']);
+        $ops = ChangePlanTarget::firstOrFail()->operations;
+        $this->assertSame([[$c, ['sequence' => '2']], [$b, ['sequence' => '3']]], array_map(fn ($o) => [$o['uuid'], $o['fields']], $ops));
+    }
+
+    public function test_switching_any_nat_rule_changes_only_the_switch(): void
+    {
+        $add = function (string $list, string $id, array $fields) {
+            $doc = $this->box()->doc;
+            $l = $this->box()->find('//Firewall/Filter/'.$list) ?? $this->box()->find('//Firewall/Filter')->appendChild($doc->createElement($list));
+            $r = $l->appendChild($doc->createElement('rule'));
+            $r->setAttribute('uuid', $id);
+            foreach ($fields as $k => $v) {
+                $r->appendChild($doc->createElement($k, $v));
+            }
+        };
+        $all = ['enabled' => '1', 'interface' => 'wan', 'source_net' => '198.51.100.20', 'destination_net' => 'any', 'description' => 'Keep me'];
+        $add('onetoone', $one = '60000000-0000-4000-8000-0000000000a1', $all + ['external' => '203.0.113.200', 'type' => 'binat']);
+        $add('snatrules', $out = '60000000-0000-4000-8000-0000000000a2', $all + ['target' => '203.0.113.201', 'log' => '1']);
+        $this->actingAs($this->admin);
+        foreach ([['one-to-one', $one, 'enabled', '0'], ['outbound', $out, 'enabled', '0'], ['port-forward', self::DNAT, 'disabled', '1']] as [$page, $id, $field, $value]) {
+            $this->patch(route("firewall.nat.{$page}.toggle", [$this->fw, $id]));
+            $op = collect(ChangePlanTarget::latest('id')->firstOrFail()->operations)->firstWhere('uuid', $id);
+            $this->assertSame([$field => $value], $op['fields'], $page);
+        }
+        $this->push(ChangePlan::orderBy('id')->firstOrFail());
+        $this->assertSame('203.0.113.200', $this->box()->find("//onetoone/rule[@uuid='{$one}']/external")->textContent);
+        $this->assertSame('0', $this->box()->find("//onetoone/rule[@uuid='{$one}']/enabled")->textContent);
     }
 }

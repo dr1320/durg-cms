@@ -236,7 +236,7 @@
                         @csrf
                         <input type="hidden" name="interface" value="{{ $selectedInterface }}">
 
-                        <div class="flex justify-between mb-4">
+                        <div class="flex flex-wrap justify-between gap-2 mb-4">
                             <div class="flex space-x-2">
                                 @if(!auth()->user()->isReadOnly())
                                 {{-- Bulk Actions --}}

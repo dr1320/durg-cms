@@ -297,7 +297,7 @@ class FirewallRuleController extends Controller
 
             $targetGlobalIndex = $filteredIndices[$targetPos];
 
-            $api->swapFirewallRules($rules[$globalIndex], $rules[$targetGlobalIndex]);
+            $api->moveFirewallRule(array_map(fn ($i) => $rules[$i], $filteredIndices), $currentPos, $targetPos);
 
             $firewall->update(['is_dirty' => true]);
 

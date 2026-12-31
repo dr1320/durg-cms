@@ -36,10 +36,11 @@ function baseline(string $f): array
 function pint(string $json, string $base, string $out): int
 {
     $j = json_file($json);
-    if ($j === null || ! isset($j['result'])) {
+    // Pint writes {"result", "files": [{"path"}]} for coding agents and {"files": [{"name"}], "time"} for everybody else
+    if ($j === null || ! (isset($j['result']) || (isset($j['files'], $j['time'])))) {
         return done($out, NOT_RUN, 'Pint gave no result');
     }
-    $bad = array_column($j['files'] ?? [], 'path');
+    $bad = array_map(fn ($f) => (string) ($f['path'] ?? $f['name'] ?? '?'), $j['files'] ?? []);
     $known = baseline($base);
     $new = array_values(array_diff($bad, $known));
     foreach ($new as $f) {

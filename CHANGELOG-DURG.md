@@ -56,6 +56,12 @@
   global administrator can override in an emergency with a written reason; overrides are logged and reviewed later.
 - **Management guard:** plans that touch the alias `durg_cms` or the IP block list, or that block the management tunnel
   or DURG-CMS itself, are refused.
+- **Packages updated** (48 in `composer.lock`, among them Laravel 12.78, Symfony 7.4.28 and Guzzle 7.19), because `composer audit`
+  reported 72 advisories.
+- after rc1: switching an outbound or a 1:1 NAT rule on or off emptied its other settings; only the switch is sent now. This
+  fault is older than 3.3. A new firewall rule can be moved; rules with the same number, or none, are numbered first.
+- after rc1: a unit that writes empty sections when it saves something no longer makes a waiting plan "stale".
+- after rc1: tables of Changes, Exposure and Update campaigns fit on a phone; the check image and the offline bundle build again.
 - Corrected with it: switching or moving a rule rewrote it from the list and lost settings the list does not show;
   editing an alias switched it on; an alias the firewall refused was reported as saved; a port or gateway emptied in the
   form stayed in the rule.

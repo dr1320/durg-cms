@@ -49,9 +49,13 @@ def put(e, values):
 
 
 def row(e):
+    """like the unit: nested settings keep their level; the list shows them as "source.network" """
     r = {"uuid": e.get("uuid"), "prio_group": "400"}
-    for c in e.iter():
-        if c is not e and not len(c):
+    for c in e:
+        if len(c):
+            r[c.tag] = {x.tag: x.text or "" for x in c}
+            r.update({f"{c.tag}.{x.tag}": x.text or "" for x in c})
+        else:
             r[c.tag] = c.text or ""
     return r
 
@@ -136,6 +140,7 @@ def answer(method, path, body, query):
         lst, all_ = entries(kind)
         key = "alias" if kind == "alias" else "rule"
         if op.startswith("search"):
+            all_.sort(key=lambda e: int(e.findtext("sequence") or 0))
             return 200, {"rows": [row(e) for e in all_], "total": len(all_), "rowCount": len(all_), "current": 1}
         node = next((e for e in all_ if e.get("uuid") == uid), None)
         if op.startswith("get"):
@@ -160,7 +165,10 @@ def answer(method, path, body, query):
             return 200, {"result": "saved"}
         if op.startswith(("add", "set")):
             if node is None:
+                top = max([int(e.findtext("sequence") or 0) for e in all_] + [1])
                 node = ET.SubElement(lst, LISTS[kind][1], uuid=uid or str(uuid.uuid4()))
+                if kind != "alias":
+                    put(node, {"enabled": "1", "sequence": top + 100})       # FilterSequenceField of the real unit
             put(node, body.get(key, {}))
             return 200, {"result": "saved", "uuid": node.get("uuid")}
     return 404, {"message": "the simulated unit does not have " + path}
@@ -187,7 +195,8 @@ class H(BaseHTTPRequestHandler):
         with LOCK:
             if u.path == "/lab/state":
                 return self.send(200, {"build": 143 if OLD else 144, "cut_off": S["cut"], "waiting": bool(S["pending"]), "blocks": sorted(S["blocks"]), "writes": S["writes"],
-                                       "rules": [row(e).get("description", "") for e in entries("filter")[1]], "aliases": [row(e).get("name", "") for e in entries("alias")[1]]})
+                                       "rules": [e.findtext("description") or "" for e in sorted(entries("filter")[1], key=lambda e: int(e.findtext("sequence") or 0))],
+                                       "ids": {e.findtext("description") or "": e.get("uuid") for e in entries("filter")[1]}, "one_to_one": [row(e) for e in root.findall(LISTS["one_to_one"][0] + "/rule")], "aliases": [row(e).get("name", "") for e in entries("alias")[1]]})
             if u.path == "/lab/reset":
                 root = copy.deepcopy(start)
                 S.update(cut=False, pending=None, blocks={}, writes=[])

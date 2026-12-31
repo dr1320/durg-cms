@@ -68,7 +68,7 @@ else
     composer install --no-dev --no-scripts --no-autoloader --prefer-dist --ignore-platform-reqs --no-interaction --quiet &&
     { composer audit --no-dev --locked --format=plain > AUDIT-php.txt 2>&1 || true; } && tar -cf - vendor AUDIT-php.txt' | tar -xf - -C "$DEPS"
   docker run --rm --platform "$P" -v "$PWD:/app:ro" "$NODE_IMAGE" sh -c '
-    mkdir -p /tmp/w/browser && cd /tmp/w && cp /app/package.json /app/package-lock.json . &&
+    mkdir -p /tmp/w/browser && cd /tmp/w && cp /app/package.json /app/package-lock.json /app/.npmrc . &&
     npm ci --no-audit --no-fund --loglevel=error >&2 && { npm audit --omit=dev > AUDIT-npm.txt 2>&1 || true; } &&
     (cd browser && npm pack --silent sweetalert2@11 >/dev/null) && tar -cf - node_modules browser AUDIT-npm.txt' | tar -xf - -C "$DEPS"
   [ -d "$DEPS/vendor" ] && [ -d "$DEPS/node_modules" ] || { echo "ERROR: the PHP or npm packages could not be collected"; exit 1; }

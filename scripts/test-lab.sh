@@ -39,6 +39,9 @@ start)
   else composer install -q --no-interaction --prefer-dist "${IGN[@]}"; fi
   npm ci --no-audit --no-fund --loglevel=error >/dev/null
   npm run build >/dev/null
+  # the image build adds this library (docker/Dockerfile.offline)
+  (mkdir -p "$LAB_DIR/pkg" public/vendor/sweetalert2 && cd "$LAB_DIR/pkg" && npm pack --silent sweetalert2@11 >/dev/null && tar -xzf sweetalert2-*.tgz)
+  cp "$LAB_DIR/pkg/package/dist/sweetalert2.all.min.js" public/vendor/sweetalert2/
   echo "== database, accounts, simulated units"
   LAB_PASSWORD="Lab-$(openssl rand -hex 8)"; LAB_KEY="$(openssl rand -hex 20)"; LAB_SECRET="$(openssl rand -hex 20)"
   export LAB_PASSWORD LAB_KEY LAB_SECRET
@@ -61,6 +64,9 @@ BROADCAST_CONNECTION=log
 MAIL_MAILER=log
 DURG_SAFE_APPLY_SECONDS=120
 DURG_LOGIN_CAPTCHA=0
+DB_BUSY_TIMEOUT=10000
+DB_JOURNAL_MODE=WAL
+DB_TRANSACTION_MODE=IMMEDIATE
 ENV
   openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=simulated-unit" -keyout "$LAB_DIR/unit.key" -out "$LAB_DIR/unit.crt" 2>/dev/null
   php artisan migrate --force > "$LAB_DIR/log/migrate.log" 2>&1 || { tail -20 "$LAB_DIR/log/migrate.log"; die "the migrations failed"; }

@@ -111,6 +111,23 @@ check("build 143: the page says that there is no automatic rollback", one.has("N
 push(one, page)
 check("build 143: works without safe apply", wait(one, page, "Applied and read back") and "E2E old build" in unit(9443)["rules"])
 
+one.post(f"/firewall/{A}/firewall/nat/one-to-one", {"interface": "wan", "external": "203.0.113.200", "src": "198.51.100.20", "source": "198.51.100.20", "src_type": "address", "dst": "any", "destination": "any", "dst_type": "any", "descr": "E2E one"})
+page = one.url
+push(one, page)
+if check("a 1:1 NAT rule is added", "/changes/" in page and wait(one, page, "Applied and read back"), page):
+    nat = next(r for r in unit(9441)["one_to_one"] if r.get("description") == "E2E one")
+    one.post(f"/firewall/{A}/firewall/nat/one-to-one/{nat['uuid']}/toggle", {"_method": "PATCH"})
+    page = one.url
+    push(one, page)
+    wait(one, page, "Applied and read back")
+    now = next(r for r in unit(9441)["one_to_one"] if r["uuid"] == nat["uuid"])
+    check("switching it changes only the switch", now == {**nat, "enabled": "0"}, now)
+rid = unit(9441)["ids"]["E2E portal"]
+one.post(f"/firewall/{A}/firewall/rules/{rid}/move", {"direction": "up", "interface": "lan"})
+page = one.url
+push(one, page)
+check("a new rule can be moved up", "/changes/" in page and wait(one, page, "Applied and read back") and unit(9441)["rules"][0] == "E2E portal", (page, unit(9441)["rules"]))
+
 print("-- somebody else changes the unit")
 plan(one, A, "E2E first")
 first = one.url
@@ -180,6 +197,7 @@ check("the unit can be changed again", plan(one, B, "E2E after") and (push(one, 
 print("-- every page opens")
 for path in ("/changes", "/update-campaigns", "/exposure", f"/exposure/{A}", "/exposure/blocks", "/maintenance", "/capabilities", f"/firewall/{A}/configuration", f"/firewall/{A}/firewall/aliases", f"/firewall/{A}/firewall/rules", f"/firewall/{A}/firewall/nat/port-forward"):
     check(path, one.get(path) == 200, one.code)
+check("the dialog library is there", one.get("/vendor/sweetalert2/sweetalert2.all.min.js") == 200, one.code)
 
 print(f"\n{failed} failed" if failed else "\nall passed")
 sys.exit(1 if failed else 0)

@@ -72,7 +72,7 @@ head -3 "$OUT/deps/AUDIT-php.txt"
 
 say "4/7 npm packages (Alpine/musl, for the Vite build) and browser libraries"
 docker run --rm -v "$OUT/source:/app:ro" -v "$STAGE:/out" -w /tmp "$NODE_IMAGE" sh -c '
-  cp /app/package.json /app/package-lock.json . &&
+  cp /app/package.json /app/package-lock.json /app/.npmrc . &&
   npm ci --no-audit --no-fund --loglevel=error &&
   { npm audit --omit=dev > /out/AUDIT-npm.txt 2>&1 || true; } &&
   tar -czf /out/node_modules.tar.gz node_modules &&
