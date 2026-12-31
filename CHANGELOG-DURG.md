@@ -32,6 +32,12 @@
   moved; this shows once as a difference from the approved baseline.
 - `sites/durg-cms-privileges.csv`: `api-durgcms-safeapply` and `api-durgcms-block` (manage tier, 62 rows; the same file is in
   DURG-FW). Units of build 144 give them to the `durg-cms` group themselves.
+- **Update campaigns** for firmware (Updates: Update campaigns): canary, pilot, production. A person starts each ring, which
+  is possible only when every firewall of the rings before is installed, online, reports again, has a healthy HA state and
+  no new critical alert. A failure stops the campaign, also for units of the same ring that have not started. A second
+  administrator approves each ring (a ring of lab units needs none); production can be limited to maintenance windows.
+- The firmware page pushes directly only to lab units. Signature packs work as before.
+- An HA partner is not updated while the other member is being updated by another push.
 - The expected VPN connections of a unit are found again after its update to build 144, which names peers by their key.
 - **Two-person approval** for plans that change several firewalls or may affect the management connection. The approval
   belongs to exactly one content, expires with the plan (24 hours) and works once; nobody approves their own plan. A

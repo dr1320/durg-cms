@@ -159,6 +159,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereIn('kind', ['signatures', 'firmware'])->middleware('throttle:10,1')->name('updates.push');
         Route::delete('/updates/{kind}/{pack}', [App\Http\Controllers\UpdatePackController::class, 'destroy'])
             ->whereIn('kind', ['signatures', 'firmware'])->name('updates.destroy');
+        // DURG-CMS 3.3: firmware updates in rings
+        Route::prefix('update-campaigns')->name('campaigns.')->controller(App\Http\Controllers\UpdateCampaignController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{campaign}', 'show')->name('show');
+            Route::post('/{campaign}/decide', 'decide')->name('decide');
+            Route::post('/{campaign}/start', 'start')->name('start');
+            Route::post('/{campaign}/cancel', 'cancel')->name('cancel');
+        });
     });
     Route::get('/firewall/{firewall}/check-status', [App\Http\Controllers\DashboardController::class, 'checkStatus'])
         ->middleware(App\Http\Middleware\EnsureTenantScope::class)

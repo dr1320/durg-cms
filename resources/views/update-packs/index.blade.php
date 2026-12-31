@@ -18,6 +18,7 @@
             <nav class="flex gap-2" aria-label="{{ __('Update kinds') }}">
                 <a href="{{ route('updates.index', 'signatures') }}" class="{{ $tab('signatures') }}" @if(!$fw) aria-current="page" @endif>{{ __('Signature packs') }}</a>
                 <a href="{{ route('updates.index', 'firmware') }}" class="{{ $tab('firmware') }}" @if($fw) aria-current="page" @endif>{{ __('Firmware updates') }}</a>
+                <a href="{{ route('campaigns.index') }}" class="{{ $tab('campaigns') }}">{{ __('Update campaigns') }}</a>
             </nav>
 
             <p class="text-sm {{ $muted }} max-w-4xl">
@@ -25,6 +26,7 @@
                     {{ __('Air-gapped units get new DURG-FW releases from here. Make an update pack with durg-updatepack.sh after the build (the sets signed with your repository key), carry it to the DURG-CMS host on verified media and import it there:') }}
                     <code class="font-mono text-gray-800 dark:text-gray-200">sudo durgctl fwpack-import DURG-FW-&lt;release&gt;-update-amd64.tar</code>.
                     {{ __('Each unit checks the pack, refuses an older release, verifies every set signature against the repository keys it trusts, and stages the update. It is installed when the unit reboots - at once, or at a time you choose.') }}
+                    {{ __('From here firmware goes only to lab units; use an update campaign for all others.') }}
                 @else
                     {{ __('Air-gapped units get new IDS/IPS rules and antivirus signatures from here. Make a pack with durg-sigpack.sh on the connected side, carry it to the DURG-CMS host on verified media and import it there:') }}
                     <code class="font-mono text-gray-800 dark:text-gray-200">sudo durgctl sigpack-import PACK.tgz</code>.
@@ -61,7 +63,7 @@
                             @csrf
                             <label class="text-xs">{{ __('Push to') }}
                                 <select name="scope" x-model="scope" class="block mt-1 text-sm rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-900">
-                                    <option value="all">{{ __('All units') }}</option>
+                                    <option value="all">{{ $fw ? __('All units (only when all are lab units)') : __('All units') }}</option>
                                     <option value="company">{{ __('The units of one group') }}</option>
                                     <option value="units">{{ __('Units ticked below') }}</option>
                                 </select>

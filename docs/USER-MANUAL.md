@@ -138,6 +138,7 @@ Two firewalls in the same group can be linked as an **HA Pair** from **Status �
 ![DURG-CMS Alerts and Pair-Ordered Firmware Update](screenshots/alerts-firmware.jpg)
 *Illustrative UI preview — Pair-ordered firmware rollout & alerts.*
 
+- **Update campaigns** (*Updates › Update campaigns*): put each firewall into the ring *canary*, *pilot* or *production*, both members of an HA pair into the same one. Start a ring, wait until all its firewalls are healthy, let another administrator approve the next one and start it. When an update fails the campaign stops; repair the unit and start the ring again. The firmware page itself pushes only to lab units (marked on the *Capabilities* page).
 - **Baseline Check:** Compares each unit's bare product version (e.g., `4.0.43`).
 - **HA-Safe Push Order:** When a firmware push includes both units of an HA pair, DURG-CMS automatically upgrades the **Secondary (`BACKUP`) unit first**, waits for healthy confirmation after reboot, and then upgrades the **Primary (`MASTER`) unit**.
 - **Low-Memory Worker Safe:** Firmware packages are streamed in small chunks (8 pieces per step with garbage collection) so workers never exhaust `/tmp`.
