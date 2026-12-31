@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\CheckSafeApplyJob;
 use App\Jobs\PushChangePlanJob;
 use App\Models\Approval;
 use App\Models\ChangePlan;
@@ -11,7 +12,9 @@ use App\Models\ConfigBaseline;
 use App\Models\ConfigDrift;
 use App\Models\ConfigSnapshot;
 use App\Models\Firewall;
+use App\Models\FirewallSummary;
 use App\Models\User;
+use App\Services\ChangePusher;
 use App\Services\ConfigDriftDetector;
 use App\Services\ConfigSnapshotStore;
 use App\Services\DurgFwApiService;
@@ -418,5 +421,116 @@ class ChangePlanTest extends TestCase
         $api->switchFirewallRule(self::RULE, false);
         $this->assertSame(['filter/toggleRule', 'filter/apply'], $this->box()->writes);
         $this->assertSame($n, ChangePlan::count());
+    }
+
+    /** the unit side of safe apply (DURG-FW kit 144) */
+    private function safeUnit(): object
+    {
+        FirewallSummary::create(['firewall_id' => $this->fw->id, 'source' => 'summary', 'data' => ['features' => ['safeapply', 'block']], 'collected_at' => now()]);
+        $sa = (object) ['state' => 'none', 'calls' => [], 'before' => ''];
+        $box = $this->box();
+        $back = function () use ($sa, $box) {
+            $box->doc->loadXML($sa->before);
+            $sa->state = 'rolled_back';
+        };
+        $sa->expire = $back;
+        $box->extra = [
+            'safeapply/begin' => function ($b) use ($sa, $box) {
+                $sa->calls[] = 'begin';
+                $sa->state = 'pending';
+                $sa->before = $box->xml();
+
+                return ['status' => 'ok', 'id' => str_repeat('a', 32), 'deadline' => time() + $b['seconds']];
+            },
+            'safeapply/confirm' => function () use ($sa) {
+                $sa->calls[] = 'confirm';
+                $ok = $sa->state === 'pending';
+                $sa->state = $ok ? 'confirmed' : $sa->state;
+
+                return ['status' => $ok ? 'ok' : 'failed'];
+            },
+            'safeapply/cancel' => function () use ($sa, $back) {
+                $sa->calls[] = 'cancel';
+                $back();
+
+                return ['status' => 'ok', 'state' => 'rolled_back'];
+            },
+            'safeapply/status' => fn () => ['status' => 'ok', 'state' => $sa->state, 'message' => 'not confirmed in time'],
+        ];
+
+        return $sa;
+    }
+
+    public function test_safe_apply_is_confirmed_over_a_new_connection(): void
+    {
+        $sa = $this->safeUnit();
+        $p = $this->make();
+        $this->get(route('changes.show', $p))->assertSee('takes the change back by itself');
+        $this->push($p);
+        $this->assertSame('done', $p->fresh()->status, (string) $p->targets[0]->fresh()->message);
+        $this->assertSame(['begin', 'confirm'], $sa->calls);
+        $this->assertSame('unit', $p->targets[0]->fresh()->rollback);
+    }
+
+    public function test_a_refused_entry_is_cancelled_on_the_unit(): void
+    {
+        $sa = $this->safeUnit();
+        $p = $this->make();
+        $this->box()->refuse = 'setRule';
+        $this->push($p);
+        $this->assertSame(['begin', 'cancel'], $sa->calls);
+        $this->assertStringContainsString('took the change back', $p->targets[0]->fresh()->message);
+        // a unit that does not start a safe apply gets nothing
+        $this->box()->refuse = null;
+        $this->box()->writes = [];
+        $this->box()->extra['safeapply/begin'] = fn () => ['status' => 'failed', 'message' => 'cron does not run'];
+        $p = $this->make();
+        $this->push($p);
+        $this->assertStringContainsString('cron does not run', $p->targets[0]->fresh()->message);
+        $this->assertSame([], $this->box()->writes);
+    }
+
+    public function test_a_unit_that_was_cut_off_takes_the_change_back(): void
+    {
+        Queue::fake([CheckSafeApplyJob::class]);
+        $sa = $this->safeUnit();
+        $p = $this->make();
+        $this->box()->extra['filter/apply'] = function () {
+            $this->box()->dead = true;
+
+            return ['status' => 'ok'];
+        };
+        $this->push($p);
+        $t = $p->targets[0]->fresh();
+        $this->assertSame('pushing', $t->status);
+        Queue::assertPushed(CheckSafeApplyJob::class, 1);
+        $again = fn () => app(ChangePusher::class)->checkAgain($t);
+        $again();                                       // still cut off
+        Queue::assertPushed(CheckSafeApplyJob::class, 2);
+        $this->travel(6)->minutes();
+        $again();                                       // over, but not back yet
+        Queue::assertPushed(CheckSafeApplyJob::class, 3);
+        $this->assertSame('pushing', $t->fresh()->status);
+        ($sa->expire)();
+        $this->box()->dead = false;
+        $again();
+        $this->assertSame('rolled_back', $t->fresh()->status);
+        $this->assertSame('failed', $p->fresh()->status);
+        $this->get(route('changes.show', $p))->assertSee('from before the push');
+
+        // back within the time: confirmed
+        $p = $this->make();
+        $this->push($p);
+        $t = $p->targets[0]->fresh();
+        $this->box()->dead = false;
+        app(ChangePusher::class)->checkAgain($t);
+        $this->assertSame('done', $t->fresh()->status, (string) $t->fresh()->message);
+
+        // never back
+        $p = $this->make();
+        $this->push($p);
+        $this->travel(20)->minutes();
+        app(ChangePusher::class)->checkAgain($p->targets[0]);
+        $this->assertSame('failed', $p->targets[0]->fresh()->status);
     }
 }

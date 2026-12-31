@@ -44,7 +44,7 @@
                             <input type="hidden" name="hash" value="{{ $plan->hash }}">
                             @if ($plan->phrase())<div><label class="pf-label" for="phrase">{{ __('Type') }} <span class="font-mono">{{ $plan->phrase() }}</span></label><input id="phrase" name="phrase" autocomplete="off" required class="pf-input"></div>@endif
                             <button class="pf-btn pf-btn-primary">{{ __('Push') }}</button>
-                            <p class="pf-help-text">{{ __('Firewalls without safe apply (before build 144) have no automatic rollback.') }}</p>
+                            <p class="pf-help-text">{{ $plan->targets->every(fn ($t) => $t->firewall?->offers('safeapply')) ? __('A firewall that DURG-CMS cannot reach after the push takes the change back by itself.') : __('No automatic rollback: at least one of these firewalls runs a build before 144.') }}</p>
                         </form>
                     @endif
                 @endif

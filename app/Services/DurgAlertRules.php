@@ -236,7 +236,13 @@ class DurgAlertRules
         }
         foreach ($vpn['peers'] ?? [] as $p) {
             if (($p['id'] ?? null) !== $e->peer) {
-                continue;
+                // after an update to kit 144 the unit names the key of a peer that was chosen by its address
+                if ("{$p['tunnel']}|" . preg_replace('/:\d+$/', '', (string) ($p['endpoint'] ?? '')) !== $e->peer) {
+                    continue;
+                }
+                if ($e->exists) {
+                    $e->update(['peer' => $p['id'], 'label' => mb_substr((string) $p['name'], 0, 100)]);
+                }
             }
             if ($p['state'] === 'connected') {
                 return null;
@@ -248,7 +254,7 @@ class DurgAlertRules
                 : 'last handshake ' . ($hs ? self::when($p['last_handshake']) : 'never');
         }
 
-        // the unit lists at most ten peers
+        // the unit does not list every peer
         return (int) ($vpn['wireguard_peers'] ?? 0) > count($vpn['peers'] ?? []) ? null : 'the peer is no longer configured on the unit';
     }
 

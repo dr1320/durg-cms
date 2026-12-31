@@ -190,4 +190,12 @@ class IncidentTest extends TestCase
             $this->post(route('firewall.vpn-expected', $this->fw), [])->assertForbidden();
         }
     }
+
+    public function test_a_peer_chosen_by_address_is_found_by_its_key_after_an_update(): void
+    {
+        $e = VpnExpectation::create(['firewall_id' => $this->fw->id, 'kind' => 'wireguard', 'peer' => 'wg1|203.0.113.7', 'label' => 'old', 'minimum' => 1]);
+        $vpn = ['peers' => [['id' => 'wg1|'.str_repeat('A', 43).'=', 'name' => 'Branch', 'tunnel' => 'wg1', 'endpoint' => '203.0.113.7:51820', 'state' => 'connected', 'last_handshake' => null]]];
+        $this->assertNull(DurgAlertRules::vpnDown($e, $vpn, now()));
+        $this->assertSame(['wg1|'.str_repeat('A', 43).'=', 'Branch'], [$e->fresh()->peer, $e->fresh()->label]);
+    }
 }

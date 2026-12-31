@@ -194,4 +194,47 @@ class IpBlockTest extends TestCase
         $this->actingAs($this->user('admin', $c))->deleteJson(route('ip-blocks.destroy', $block))->assertOk();
         $this->assertSame('manual', $block->fresh()->removed_reason);
     }
+
+    /** 3.3: a unit of build 144 keeps the blocks itself; the alias and rule of 143 go away once */
+    public function test_blocks_live_on_a_unit_that_offers_it(): void
+    {
+        $fw = $this->fw(Company::create(['name' => 'Example']));
+        FirewallIpBlock::create(['firewall_id' => $fw->id, 'ip' => '203.0.113.9', 'hours' => 4, 'expires_at' => now()->addHours(3)]);
+        \App\Models\FirewallSummary::create(['firewall_id' => $fw->id, 'source' => 'summary', 'data' => ['features' => ['block']], 'collected_at' => now()]);
+        $calls = [];
+        $answer = ['status' => 'ok'];
+        Http::fake(function (Request $r) use (&$calls, &$answer) {
+            $p = parse_url($r->url(), PHP_URL_PATH);
+            if (str_ends_with($p, 'searchRule')) {
+                return Http::response(['rows' => [['uuid' => 'r-1', 'description' => DurgIpBlocker::RULE_DESCR], ['uuid' => 'r-2', 'description' => 'mine']]]);
+            }
+            if (str_ends_with($p, 'searchItem')) {
+                return Http::response(['rows' => [['uuid' => 'a-1', 'name' => DurgIpBlocker::ALIAS], ['uuid' => 'a-2', 'name' => 'durg_cms_block2']]]);
+            }
+            $calls[] = trim(str_replace('/api/', '', $p) . ' ' . ($r->data()['address'] ?? ''));
+
+            return Http::response(str_contains($p, 'durgcms/block') ? $answer : ['result' => 'deleted', 'status' => 'ok']);
+        });
+        $this->artisan('durg:ip-blocks')->assertSuccessful();
+        $this->artisan('durg:ip-blocks')->assertSuccessful();
+        $this->assertSame(['durgcms/block/add 203.0.113.9', 'firewall/filter/delRule/r-1', 'firewall/alias/delItem/a-1', 'firewall/alias/reconfigure'], $calls);
+        $this->assertTrue($fw->fresh()->blocks_on_unit);
+
+        $calls = [];
+        $user = $this->user('admin');
+        $blocker = app(DurgIpBlocker::class);
+        $b = $blocker->block($this->alert($fw->fresh(), 'ids_src:203.0.113.10'), '203.0.113.10', 4, $user);
+        $blocker->remove($b, 'operator', $user);
+        $this->assertSame(['durgcms/block/add 203.0.113.10', 'durgcms/block/remove 203.0.113.10'], $calls);
+        // an expired block needs no call
+        $calls = [];
+        $this->travel(5)->hours();
+        $this->artisan('durg:ip-blocks')->assertSuccessful();
+        $this->assertSame([], $calls);
+        $this->assertSame(0, FirewallIpBlock::active()->count());
+        // a refusal of the unit is shown
+        $answer = ['status' => 'failed', 'message' => 'this is an address of DURG-CMS'];
+        $this->expectExceptionMessage('this is an address of DURG-CMS');
+        $blocker->block($this->alert($fw->fresh(), 'ids_src:203.0.113.11'), '203.0.113.11', 4, $user);
+    }
 }
